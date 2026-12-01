@@ -4,14 +4,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, ExternalLink, FileText, Link2, Paperclip, Plus, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, SegmentedControl, Select, Textarea } from "@/components/ui";
 import { cn, formatBytes } from "@/lib/utils";
 import { isoToLocalInput, localInputToIso } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import {
   addLink,
-  createLabel,
   createTask,
   deleteAttachment,
   deleteTask,
@@ -23,6 +22,7 @@ import { CAPTION_LIMIT, INSTAGRAM_LIMIT, PRIORITIES, taskSchema, type TaskFormVa
 import { MAX_FILE_BYTES, safeFileName } from "@/features/clientes/schemas";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { ChecklistPanel } from "@/features/checklist/panel";
+import { LabelField } from "./label-field";
 
 const toForm = (t: TaskView | null, columnId: string): TaskFormValues => ({
   title: t?.title ?? "",
@@ -241,67 +241,6 @@ export function TaskModal({
       )}
       <Attachments task={task} agencyId={data.agencyId} canWrite={canWrite} canDeleteAll={data.canEdit} />
     </Modal>
-  );
-}
-
-function LabelField({ data, value, onChange }: { data: DemandasData; value: string; onChange: (v: string) => void }) {
-  const router = useRouter();
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
-  if (creating) {
-    return (
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted">Nova etiqueta</span>
-        <div className="flex gap-1.5">
-          <Input aria-label="Nome da etiqueta" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          <Button
-            size="sm"
-            loading={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await createLabel({ name, color: "#feb800" });
-                if (!r.ok) return setError(r.error);
-                onChange(r.data!.id);
-                setCreating(false);
-                router.refresh();
-              })
-            }
-          >
-            Criar
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>
-            Cancelar
-          </Button>
-        </div>
-        {error && <p className="text-xs text-danger">{error}</p>}
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="t-label" className="text-xs font-medium text-muted">
-        Etiqueta
-      </label>
-      <div className="flex gap-1.5">
-        <div className="flex-1">
-          <Select id="t-label" value={value} onChange={(e) => onChange(e.target.value)}>
-            <option value="">Sem etiqueta</option>
-            {data.labels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {data.canEdit && (
-          <Button size="icon" variant="secondary" aria-label="Nova etiqueta" onClick={() => setCreating(true)}>
-            <Plus />
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }
 

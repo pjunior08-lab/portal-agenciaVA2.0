@@ -106,3 +106,17 @@ describe("ordem e filtros", () => {
     expect(linkName("https://www.exemplo.com.br/x")).toBe("exemplo.com.br");
   });
 });
+
+describe("cores das etiquetas", () => {
+  it("toda cor da paleta é aceita pelo esquema da etiqueta", async () => {
+    const { LABEL_COLORS, labelSchema } = await import("./schemas");
+    expect(LABEL_COLORS.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(LABEL_COLORS.map((c) => c.value)).size).toBe(LABEL_COLORS.length);
+    for (const c of LABEL_COLORS) expect(labelSchema.safeParse({ name: "Casa Augusto", color: c.value }).success).toBe(true);
+  });
+  it("recusa cor fora do formato e nome vazio", async () => {
+    const { labelSchema } = await import("./schemas");
+    expect(labelSchema.safeParse({ name: "X", color: "red" }).success).toBe(false);
+    expect(labelSchema.safeParse({ name: "  ", color: "#1f9d55" }).success).toBe(false);
+  });
+});

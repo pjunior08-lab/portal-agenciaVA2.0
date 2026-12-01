@@ -71,6 +71,22 @@ export const columnSchema = z.object({
 
 export const boardNameSchema = z.string().trim().min(1, "Dê um nome ao quadro.").max(80);
 
+/** Cores das etiquetas (como no Trello). Usadas para identificar o cliente de relance. */
+export const LABEL_COLORS: { value: string; name: string }[] = [
+  { value: "#1f9d55", name: "Verde" },
+  { value: "#84cc16", name: "Verde-limão" },
+  { value: "#feb800", name: "Amarelo" },
+  { value: "#f97316", name: "Laranja" },
+  { value: "#d0342c", name: "Vermelho" },
+  { value: "#ec4899", name: "Rosa" },
+  { value: "#8b5cf6", name: "Roxo" },
+  { value: "#2f7be5", name: "Azul" },
+  { value: "#0ea5e9", name: "Azul-claro" },
+  { value: "#14b8a6", name: "Verde-água" },
+  { value: "#92400e", name: "Marrom" },
+  { value: "#8e8e96", name: "Cinza" },
+];
+
 export const labelSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome à etiqueta.").max(40),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),

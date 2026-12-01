@@ -174,6 +174,30 @@ export async function createLabel(input: unknown): Promise<ActionResult<{ id: st
   return { ok: true, data: { id: data.id } };
 }
 
+export async function updateLabel(id: string, input: unknown): Promise<ActionResult> {
+  const ctx = await editor();
+  if (!ctx || !uuid.safeParse(id).success) return NO_PERMISSION;
+  const parsed = labelSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("labels").update(parsed.data).eq("id", id).eq("agency_id", ctx.agency.id);
+  if (error?.code === "23505") return { ok: false, error: "Já existe uma etiqueta com esse nome." };
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
+}
+
+/** Excluir a etiqueta só tira ela das demandas (label_id vira vazio); as demandas continuam. */
+export async function deleteLabel(id: string): Promise<ActionResult> {
+  const ctx = await editor();
+  if (!ctx || !uuid.safeParse(id).success) return NO_PERMISSION;
+  const supabase = await createClient();
+  const { error } = await supabase.from("labels").delete().eq("id", id).eq("agency_id", ctx.agency.id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
+}
+
 // ---------- Demandas ----------
 export async function createTask(boardId: string, input: unknown): Promise<ActionResult<{ id: string; agencyId: string }>> {
   const ctx = await editor();
