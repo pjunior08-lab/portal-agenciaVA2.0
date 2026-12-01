@@ -43,8 +43,10 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
   const { quadro } = await searchParams;
   const board = boards.find((b) => b.id === quadro) ?? boards[0];
 
-  const [columns, tasks, labels, clients, members] = await Promise.all([
+  const [columns, allColumns, tasks, labels, clients, members] = await Promise.all([
     supabase.from("board_columns").select("*").eq("board_id", board.id).order("position"),
+    // colunas de todos os quadros: usadas para mover demandas selecionadas para outro quadro
+    supabase.from("board_columns").select("id, board_id, name, color, position").eq("agency_id", ctx.agency.id).order("position"),
     supabase
       .from("tasks")
       .select("*, task_assignees(user_id), task_attachments(id, kind, name, url, path, mime_type, size_bytes, created_at)")
@@ -94,6 +96,7 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
         boards,
         board,
         columns: columns.data ?? [],
+        allColumns: allColumns.data ?? [],
         tasks: taskViews,
         labels: labels.data ?? [],
         clients: (clients.data ?? [])

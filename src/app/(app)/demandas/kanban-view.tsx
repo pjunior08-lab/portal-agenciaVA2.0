@@ -38,14 +38,12 @@ function toLanes(columns: ColumnRow[], tasks: TaskView[]): Lanes {
 export function KanbanView({
   data,
   tasks,
-  filtering,
   onOpen,
   onNew,
   selection,
 }: {
   data: DemandasData;
   tasks: TaskView[];
-  filtering: boolean;
   onOpen: (t: TaskView) => void;
   onNew?: (columnId: string) => void;
   /** só existe para quem pode editar */
@@ -67,7 +65,8 @@ export function KanbanView({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const canMove = (t: TaskView) => !filtering && (data.canEdit || t.assignees.includes(data.userId));
+  // arrastar funciona também com filtros: a posição é calculada entre os cards visíveis
+  const canMove = (t: TaskView) => data.canEdit || t.assignees.includes(data.userId);
   const laneOf = (id: string) => (lanes[id] ? id : Object.keys(lanes).find((k) => lanes[k].some((t) => t.id === id)));
 
   function onDragStart(e: DragStartEvent) {
@@ -127,7 +126,6 @@ export function KanbanView({
   return (
     <div className="flex flex-col gap-3">
       {error && <Alert>{error}</Alert>}
-      {filtering && <p className="text-xs text-muted">Com filtros ativos, arrastar fica desligado para não bagunçar a ordem.</p>}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}

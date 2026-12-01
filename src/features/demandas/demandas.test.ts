@@ -135,3 +135,25 @@ describe("seleção em massa", () => {
     expect(bulkIdsSchema.safeParse(Array.from({ length: 201 }, (_, i) => id(i))).success).toBe(false);
   });
 });
+
+describe("filtros no endereço", () => {
+  it("ida e volta mantém filtros e ordenação", async () => {
+    const { readFilters, writeFilters, EMPTY_FILTERS } = await import("./schemas");
+    const f = { ...EMPTY_FILTERS, client: "abc", type: "post", q: "natal" };
+    const url = writeFilters(new URL("http://x/demandas?quadro=1"), f, "prazo");
+    expect(url.searchParams.get("quadro")).toBe("1");
+    expect(readFilters(url.searchParams)).toEqual({ filters: f, sort: "prazo" });
+  });
+  it("tira filtros vazios e ignora ordenação desconhecida", async () => {
+    const { readFilters, writeFilters, EMPTY_FILTERS } = await import("./schemas");
+    const url = writeFilters(new URL("http://x/?cliente=a&ordem=prazo"), EMPTY_FILTERS, "quadro");
+    expect(url.search).toBe("");
+    expect(readFilters(new URLSearchParams("ordem=hack")).sort).toBe("quadro");
+  });
+  it("mover em massa exige quadro e coluna", async () => {
+    const { bulkMoveSchema } = await import("./schemas");
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect(bulkMoveSchema.safeParse({ ids: [id], boardId: id, columnId: id }).success).toBe(true);
+    expect(bulkMoveSchema.safeParse({ ids: [id], boardId: id, columnId: "" }).success).toBe(false);
+  });
+});

@@ -33,6 +33,8 @@ export interface DemandasData {
   boards: BoardRow[];
   board: BoardRow;
   columns: ColumnRow[];
+  /** colunas de todos os quadros (para mover para outro quadro) */
+  allColumns: Pick<ColumnRow, "id" | "board_id" | "name" | "color" | "position">[];
   tasks: TaskView[];
   labels: LabelRow[];
   clients: ClientOption[];

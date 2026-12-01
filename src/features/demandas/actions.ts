@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { memberCan, requireAdmin, requireMember, type MemberContext } from "@/lib/auth/session";
 import { authErrorMessage } from "@/lib/auth/errors";
 import type { ActionResult } from "@/features/configuracoes/actions";
-import { boardNameSchema, bulkIdsSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
+import { boardNameSchema, bulkIdsSchema, bulkMoveSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
 
 const uuid = z.string().uuid();
 const NO_PERMISSION: ActionResult<never> = { ok: false, error: "Você não tem permissão para editar demandas." };
@@ -308,6 +308,40 @@ export async function setTasksArchived(input: unknown, archived: boolean): Promi
   if (error) return fail(error);
   refresh();
   return { ok: true, data: { count: data?.length ?? 0 } };
+}
+
+/** Move várias demandas para o fim de uma coluna, que pode ser de outro quadro. Mantém a ordem entre elas. */
+export async function moveTasks(input: unknown): Promise<ActionResult<{ count: number }>> {
+  const ctx = await editor();
+  if (!ctx) return NO_PERMISSION;
+  const parsed = bulkMoveSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Seleção inválida." };
+  const { ids, boardId, columnId } = parsed.data;
+  const supabase = await createClient();
+  const { data: col } = await supabase
+    .from("board_columns")
+    .select("id")
+    .eq("id", columnId)
+    .eq("board_id", boardId)
+    .eq("agency_id", ctx.agency.id)
+    .maybeSingle();
+  if (!col) return { ok: false, error: "Essa coluna não existe mais. Recarregue a página." };
+  const [{ data: tasks, error: tErr }, { data: last }] = await Promise.all([
+    supabase.from("tasks").select("id, position").in("id", ids).eq("agency_id", ctx.agency.id).order("position"),
+    supabase.from("tasks").select("position").eq("column_id", columnId).order("position", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (tErr) return fail(tErr);
+  if (!tasks?.length) return { ok: false, error: "Nenhuma demanda encontrada." };
+  const base = last?.position ?? 0;
+  const results = await Promise.all(
+    tasks.map((t, i) =>
+      supabase.from("tasks").update({ board_id: boardId, column_id: columnId, position: base + (i + 1) * 1000 }).eq("id", t.id),
+    ),
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return fail(failed.error);
+  refresh();
+  return { ok: true, data: { count: tasks.length } };
 }
 
 export async function deleteTask(taskId: string): Promise<ActionResult> {

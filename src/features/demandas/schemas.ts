@@ -76,6 +76,13 @@ export const bulkIdsSchema = z
   .max(200, "Selecione no máximo 200 demandas por vez.")
   .transform((ids) => [...new Set(ids)]);
 
+/** Mover várias demandas para uma coluna (do mesmo quadro ou de outro). */
+export const bulkMoveSchema = z.object({
+  ids: bulkIdsSchema,
+  boardId: z.string().uuid("Escolha o quadro."),
+  columnId: z.string().uuid("Escolha a coluna."),
+});
+
 export const boardNameSchema = z.string().trim().min(1, "Dê um nome ao quadro.").max(80);
 
 /** Cores das etiquetas (como no Trello). Usadas para identificar o cliente de relance. */
@@ -140,6 +147,38 @@ export interface TaskFilters {
 }
 
 export const EMPTY_FILTERS: TaskFilters = { q: "", client: "", priority: "", assignee: "", type: "" };
+
+/** Nomes dos filtros no endereço da página (?cliente=...), para continuarem ao recarregar. */
+export const FILTER_PARAMS: Record<keyof TaskFilters | "sort", string> = {
+  q: "busca",
+  client: "cliente",
+  priority: "prioridade",
+  assignee: "responsavel",
+  type: "tipo",
+  sort: "ordem",
+};
+const SORTS: TaskSort[] = ["quadro", "cliente", "titulo", "prazo"];
+
+/** Lê filtros e ordenação do endereço; valores desconhecidos viram o padrão. */
+export function readFilters(params: { get: (k: string) => string | null }): { filters: TaskFilters; sort: TaskSort } {
+  const get = (k: keyof TaskFilters) => (params.get(FILTER_PARAMS[k]) ?? "").slice(0, 120);
+  const sort = params.get(FILTER_PARAMS.sort) as TaskSort | null;
+  return {
+    filters: { q: get("q"), client: get("client"), priority: get("priority"), assignee: get("assignee"), type: get("type") },
+    sort: sort && SORTS.includes(sort) ? sort : "quadro",
+  };
+}
+
+/** Escreve filtros e ordenação no endereço, tirando os vazios. */
+export function writeFilters(url: URL, filters: TaskFilters, sort: TaskSort): URL {
+  for (const k of Object.keys(EMPTY_FILTERS) as (keyof TaskFilters)[]) {
+    if (filters[k]) url.searchParams.set(FILTER_PARAMS[k], filters[k]);
+    else url.searchParams.delete(FILTER_PARAMS[k]);
+  }
+  if (sort !== "quadro") url.searchParams.set(FILTER_PARAMS.sort, sort);
+  else url.searchParams.delete(FILTER_PARAMS.sort);
+  return url;
+}
 
 export type TaskSort = "quadro" | "cliente" | "titulo" | "prazo";
 

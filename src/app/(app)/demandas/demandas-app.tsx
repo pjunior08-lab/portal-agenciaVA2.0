@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Archive,
   ArrowUpDown,
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { createBoard, deleteBoard, updateBoard } from "@/features/demandas/actions";
-import { EMPTY_FILTERS, PRIORITIES, filterTasks, sortTasks, type TaskFilters, type TaskSort } from "@/features/demandas/schemas";
+import { EMPTY_FILTERS, PRIORITIES, filterTasks, readFilters, sortTasks, writeFilters, FILTER_PARAMS, type TaskFilters, type TaskSort } from "@/features/demandas/schemas";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { KanbanView } from "./kanban-view";
 import { ListView } from "./list-view";
@@ -50,6 +50,16 @@ const VIEWS = [
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
 
+const FILTERS_KEY = "demandas:filtros";
+
+/** Endereço de outro quadro levando junto visão e filtros. */
+function boardQuery(boardId: string, view: string, filters: TaskFilters, sort: TaskSort) {
+  const url = writeFilters(new URL("http://x"), filters, sort);
+  url.searchParams.set("quadro", boardId);
+  url.searchParams.set("visao", view);
+  return url.searchParams.toString();
+}
+
 export function DemandasApp({ data }: { data: DemandasData }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -57,8 +67,39 @@ export function DemandasApp({ data }: { data: DemandasData }) {
     const v = params.get("visao");
     return VIEWS.some((x) => x.id === v) ? (v as ViewId) : "quadro";
   });
-  const [filters, setFilters] = useState<TaskFilters>(EMPTY_FILTERS);
-  const [sort, setSort] = useState<TaskSort>("quadro");
+  // filtros vêm do endereço (?cliente=...), assim continuam ao recarregar a página
+  const [filters, setFilters] = useState<TaskFilters>(() => readFilters(params).filters);
+  const [sort, setSort] = useState<TaskSort>(() => readFilters(params).sort);
+  const restored = useRef(false);
+
+  // entrando pelo menu (sem filtros no endereço), volta aos últimos filtros usados neste navegador
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    if ([...new URLSearchParams(window.location.search).keys()].some((k) => Object.values(FILTER_PARAMS).includes(k))) return;
+    try {
+      const saved = window.localStorage.getItem(FILTERS_KEY);
+      if (!saved) return;
+      const r = readFilters(new URLSearchParams(saved));
+      setFilters(r.filters);
+      setSort(r.sort);
+    } catch {
+      // navegador sem armazenamento: segue sem filtros salvos
+    }
+  }, []);
+
+  // cada mudança de filtro vai para o endereço e fica lembrada
+  useEffect(() => {
+    if (!restored.current) return;
+    const url = writeFilters(new URL(window.location.href), filters, sort);
+    window.history.replaceState(null, "", url);
+    try {
+      const saved = writeFilters(new URL("http://x"), filters, sort).searchParams.toString();
+      window.localStorage.setItem(FILTERS_KEY, saved);
+    } catch {
+      // sem armazenamento: o endereço já guarda os filtros
+    }
+  }, [filters, sort]);
   const [editing, setEditing] = useState<TaskView | "new" | null>(null);
   const [newInColumn, setNewInColumn] = useState<string | null>(null);
   const [boardModal, setBoardModal] = useState<"new" | "rename" | "delete" | "visual" | null>(null);
@@ -78,7 +119,8 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   const active = useMemo(() => data.tasks.filter((t) => !t.archived_at), [data.tasks]);
   const archived = useMemo(() => data.tasks.filter((t) => t.archived_at), [data.tasks]);
   const visible = useMemo(
-    () => sortTasks(filterTasks(view === "arquivadas" ? archived : active, filters), sort),
+    // no Quadro vale sempre a ordem do quadro (para arrastar fazer sentido)
+    () => sortTasks(filterTasks(view === "arquivadas" ? archived : active, filters), view === "quadro" ? "quadro" : sort),
     [active, archived, filters, sort, view],
   );
   const filtering = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
@@ -108,7 +150,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           </MenuTrigger>
           <MenuContent align="start">
             {data.boards.map((b) => (
-              <MenuItem key={b.id} onSelect={() => router.push(`/demandas?quadro=${b.id}&visao=${view}`)}>
+              <MenuItem key={b.id} onSelect={() => router.push(`/demandas?${boardQuery(b.id, view, filters, sort)}`)}>
                 <span className={cn("flex-1", b.id === data.board.id && "font-semibold")}>{b.name}</span>
               </MenuItem>
             ))}
@@ -238,7 +280,6 @@ export function DemandasApp({ data }: { data: DemandasData }) {
         <KanbanView
           data={data}
           tasks={visible}
-          filtering={filtering}
           onOpen={(t) => setEditing(t)}
           onNew={data.canEdit ? openNew : undefined}
           selection={canSelect ? selection : undefined}
@@ -266,7 +307,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
         />
       )}
 
-      {canSelect && <BulkBar selection={selection} archived={view === "arquivadas"} />}
+      {canSelect && <BulkBar selection={selection} archived={view === "arquivadas"} data={data} />}
 
       <BoardModals mode={boardModal} onClose={() => setBoardModal(null)} data={data} />
     </>
