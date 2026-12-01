@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { memberCan, requireAdmin, requireMember, type MemberContext } from "@/lib/auth/session";
 import { authErrorMessage } from "@/lib/auth/errors";
 import type { ActionResult } from "@/features/configuracoes/actions";
-import { boardNameSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
+import { boardNameSchema, bulkIdsSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
 
 const uuid = z.string().uuid();
 const NO_PERMISSION: ActionResult<never> = { ok: false, error: "Você não tem permissão para editar demandas." };
@@ -290,6 +290,24 @@ export async function setTaskArchived(taskId: string, archived: boolean): Promis
   if (error) return fail(error);
   refresh();
   return { ok: true };
+}
+
+/** Arquiva ou restaura várias demandas de uma vez (seleção na lista ou no quadro). */
+export async function setTasksArchived(input: unknown, archived: boolean): Promise<ActionResult<{ count: number }>> {
+  const ctx = await editor();
+  if (!ctx) return NO_PERMISSION;
+  const parsed = bulkIdsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Seleção inválida." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({ archived_at: archived ? new Date().toISOString() : null })
+    .in("id", parsed.data)
+    .eq("agency_id", ctx.agency.id)
+    .select("id");
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, data: { count: data?.length ?? 0 } };
 }
 
 export async function deleteTask(taskId: string): Promise<ActionResult> {

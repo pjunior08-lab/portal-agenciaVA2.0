@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Archive,
   ArrowUpDown,
@@ -39,6 +39,7 @@ import { ListView } from "./list-view";
 import { CalendarView } from "./calendar-view";
 import { GanttView } from "./gantt-view";
 import { TaskModal } from "./task-modal";
+import { BulkBar, useSelection } from "./selection";
 
 const VIEWS = [
   { id: "quadro", label: "Quadro", icon: KanbanSquare },
@@ -61,6 +62,11 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   const [editing, setEditing] = useState<TaskView | "new" | null>(null);
   const [newInColumn, setNewInColumn] = useState<string | null>(null);
   const [boardModal, setBoardModal] = useState<"new" | "rename" | "delete" | "visual" | null>(null);
+  const selection = useSelection();
+  const canSelect = data.canEdit && (view === "quadro" || view === "lista" || view === "arquivadas");
+  const { clear: clearSelection } = selection;
+  // trocar de visão, de filtro ou de quadro limpa a seleção (evita arquivar o que não está na tela)
+  useEffect(() => clearSelection(), [view, filters, data.board.id, clearSelection]);
 
   const changeView = (v: ViewId) => {
     setView(v);
@@ -235,10 +241,17 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           filtering={filtering}
           onOpen={(t) => setEditing(t)}
           onNew={data.canEdit ? openNew : undefined}
+          selection={canSelect ? selection : undefined}
         />
       )}
       {(view === "lista" || view === "arquivadas") && (
-        <ListView data={data} tasks={visible} archived={view === "arquivadas"} onOpen={(t) => setEditing(t)} />
+        <ListView
+          data={data}
+          tasks={visible}
+          archived={view === "arquivadas"}
+          onOpen={(t) => setEditing(t)}
+          selection={canSelect ? selection : undefined}
+        />
       )}
       {view === "calendario" && <CalendarView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />}
       {view === "gantt" && <GanttView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />}
@@ -252,6 +265,8 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           onClose={() => setEditing(null)}
         />
       )}
+
+      {canSelect && <BulkBar selection={selection} archived={view === "arquivadas"} />}
 
       <BoardModals mode={boardModal} onClose={() => setBoardModal(null)} data={data} />
     </>

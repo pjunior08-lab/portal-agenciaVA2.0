@@ -17,7 +17,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, CheckCircle2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, CheckSquare, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Alert, Button, Field, Input, Menu, MenuContent, MenuItem, MenuTrigger, Modal, Switch } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { addColumn, deleteColumn, moveColumn, moveTask, updateColumn } from "@/features/demandas/actions";
@@ -25,6 +25,7 @@ import { COLUMN_COLORS, positionBetween } from "@/features/demandas/schemas";
 import type { ColumnRow } from "@/lib/supabase/database.types";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { TaskCardBody } from "./task-card";
+import { SelectBox, type Selection } from "./selection";
 
 type Lanes = Record<string, TaskView[]>;
 
@@ -40,12 +41,15 @@ export function KanbanView({
   filtering,
   onOpen,
   onNew,
+  selection,
 }: {
   data: DemandasData;
   tasks: TaskView[];
   filtering: boolean;
   onOpen: (t: TaskView) => void;
   onNew?: (columnId: string) => void;
+  /** só existe para quem pode editar */
+  selection?: Selection;
 }) {
   const router = useRouter();
   const [lanes, setLanes] = useState<Lanes>(() => toLanes(data.columns, tasks));
@@ -150,6 +154,7 @@ export function KanbanView({
               onNew={onNew}
               onEdit={() => setColumnModal(col)}
               onError={setError}
+              selection={selection}
             />
           ))}
           {data.canEdit && (
@@ -187,6 +192,7 @@ function Lane({
   onNew,
   onEdit,
   onError,
+  selection,
 }: {
   column: ColumnRow;
   tasks: TaskView[];
@@ -199,6 +205,7 @@ function Lane({
   onNew?: (columnId: string) => void;
   onEdit: () => void;
   onError: (e: string) => void;
+  selection?: Selection;
 }) {
   const router = useRouter();
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
@@ -234,6 +241,11 @@ function Lane({
               <MoreHorizontal className="size-3.5" />
             </MenuTrigger>
             <MenuContent align="end">
+              {selection && tasks.length > 0 && (
+                <MenuItem onSelect={() => selection.setMany(tasks.map((t) => t.id), true)}>
+                  <CheckSquare /> Selecionar todas da coluna
+                </MenuItem>
+              )}
               <MenuItem onSelect={onEdit}>
                 <Pencil /> Editar coluna
               </MenuItem>
@@ -262,7 +274,13 @@ function Lane({
           {tasks.map((t) => {
             const label = t.label_id ? labels.get(t.label_id) : null;
             return (
-              <SortableCard key={t.id} task={t} disabled={!canMove(t)} onOpen={() => onOpen(t)}>
+              <SortableCard
+                key={t.id}
+                task={t}
+                disabled={!canMove(t)}
+                onOpen={() => (selection && selection.ids.size > 0 ? selection.toggle(t.id) : onOpen(t))}
+                selection={selection}
+              >
                 <TaskCardBody task={t} people={data.people} cardImage={data.board.card_image} labelName={label?.name} labelColor={label?.color} />
               </SortableCard>
             );
@@ -273,14 +291,39 @@ function Lane({
   );
 }
 
-function SortableCard({ task, disabled, onOpen, children }: { task: TaskView; disabled: boolean; onOpen: () => void; children: React.ReactNode }) {
+function SortableCard({
+  task,
+  disabled,
+  onOpen,
+  selection,
+  children,
+}: {
+  task: TaskView;
+  disabled: boolean;
+  onOpen: () => void;
+  selection?: Selection;
+  children: React.ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, disabled });
+  const selected = selection?.has(task.id) ?? false;
+  const selecting = (selection?.ids.size ?? 0) > 0;
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("rounded-xl bg-surface p-3 shadow-sm", isDragging && "opacity-40")}
+      className={cn("group relative rounded-xl bg-surface p-3 shadow-sm", isDragging && "opacity-40", selected && "ring-2 ring-brand")}
     >
+      {selection && (
+        <SelectBox
+          checked={selected}
+          onChange={() => selection.toggle(task.id)}
+          label={selected ? `Tirar ${task.title} da seleção` : `Selecionar ${task.title}`}
+          className={cn(
+            "absolute top-2 right-2 z-10 shadow-sm",
+            !selecting && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+          )}
+        />
+      )}
       <button
         type="button"
         {...attributes}

@@ -69,6 +69,13 @@ export const columnSchema = z.object({
   is_done: z.boolean(),
 });
 
+/** Seleção em massa: de 1 a 200 demandas, sem repetir. */
+export const bulkIdsSchema = z
+  .array(z.string().uuid())
+  .min(1, "Selecione ao menos uma demanda.")
+  .max(200, "Selecione no máximo 200 demandas por vez.")
+  .transform((ids) => [...new Set(ids)]);
+
 export const boardNameSchema = z.string().trim().min(1, "Dê um nome ao quadro.").max(80);
 
 /** Cores das etiquetas (como no Trello). Usadas para identificar o cliente de relance. */

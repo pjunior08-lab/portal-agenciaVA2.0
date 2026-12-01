@@ -120,3 +120,18 @@ describe("cores das etiquetas", () => {
     expect(labelSchema.safeParse({ name: "  ", color: "#1f9d55" }).success).toBe(false);
   });
 });
+
+describe("seleção em massa", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  it("aceita ids válidos e tira repetidos", async () => {
+    const { bulkIdsSchema } = await import("./schemas");
+    const r = bulkIdsSchema.safeParse([id(1), id(2), id(1)]);
+    expect(r.success && r.data).toEqual([id(1), id(2)]);
+  });
+  it("recusa seleção vazia, id inválido e mais de 200", async () => {
+    const { bulkIdsSchema } = await import("./schemas");
+    expect(bulkIdsSchema.safeParse([]).success).toBe(false);
+    expect(bulkIdsSchema.safeParse(["abc"]).success).toBe(false);
+    expect(bulkIdsSchema.safeParse(Array.from({ length: 201 }, (_, i) => id(i))).success).toBe(false);
+  });
+});
