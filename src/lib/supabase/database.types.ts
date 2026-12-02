@@ -2,6 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 type AppRole = "admin" | "colaborador";
+type CredentialPlatform = "instagram" | "facebook" | "meta_business" | "google" | "youtube" | "tiktok" | "linkedin" | "site" | "email" | "outro";
 type MemberStatus = "ativo" | "desativado";
 type AccessLevel = "ver" | "editar";
 type ClientStatus = "ativo" | "pausado" | "inativo" | "arquivado";
@@ -902,6 +903,29 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["media_campaigns"]["Row"]>;
         Relationships: [];
       };
+      client_credentials: {
+        Row: {
+          id: string;
+          agency_id: string;
+          client_id: string;
+          platform: CredentialPlatform;
+          label: string;
+          url: string;
+          username: string;
+          notes: string;
+          has_secret: boolean;
+          secret_updated_at: string | null;
+          last_revealed_at: string | null;
+          last_revealed_by: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["client_credentials"]["Row"]> &
+          Pick<Database["public"]["Tables"]["client_credentials"]["Row"], "agency_id" | "client_id" | "platform">;
+        Update: Partial<Database["public"]["Tables"]["client_credentials"]["Row"]>;
+        Relationships: [];
+      };
       ai_usage: {
         Row: {
           id: string;
@@ -1365,6 +1389,8 @@ export type Database = {
       };
     };
     Functions: {
+      credential_set_secret: { Args: { cred: string; cipher: string | null }; Returns: undefined };
+      credential_reveal: { Args: { cred: string }; Returns: string | null };
       social_store_pending: { Args: { a: string; items: Json }; Returns: number };
       social_pending_list: {
         Args: { a: string };
@@ -1574,3 +1600,5 @@ export type CrmResultT = CrmResult;
 export type CrmFieldTypeT = CrmFieldType;
 export type OpportunityRow = Database["public"]["Tables"]["crm_opportunities"]["Row"];
 export type CrmActivityRow = Database["public"]["Tables"]["crm_activities"]["Row"];
+export type CredentialPlatformT = CredentialPlatform;
+export type ClientCredentialRow = Database["public"]["Tables"]["client_credentials"]["Row"];

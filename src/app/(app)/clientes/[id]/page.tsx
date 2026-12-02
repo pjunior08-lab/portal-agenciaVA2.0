@@ -21,6 +21,8 @@ import { PortalPanel } from "./portal-panel";
 import { RedesPanel } from "./redes-panel";
 import { ChecklistPanel } from "@/features/checklist/panel";
 import { metaConfigured } from "@/features/social/meta/graph";
+import { credentialsConfigured } from "@/features/acessos/crypto";
+import { AcessosPanel } from "./acessos-panel";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -36,7 +38,7 @@ const TABS = [
   { id: "conteudo", label: "Conteúdo", phase: 4, depends: "Aprovação e Social" },
   { id: "metricas", label: "Métricas", phase: 9, depends: "integrações com as redes" },
   { id: "financeiro", label: "Financeiro" },
-  { id: "acessos", label: "Acessos", phase: 9, depends: "levantamento das regras de senhas" },
+  { id: "acessos", label: "Acessos" },
 ] as const;
 
 export default async function ClientePage({
@@ -204,6 +206,32 @@ export default async function ClientePage({
           status={client.status}
           receipts={(data ?? []).map((t) => ({ ...t, amount: Number(t.amount) }))}
           today={today()}
+        />
+      );
+      break;
+    }
+    case "acessos": {
+      const { data, error: credError } = await supabase
+        .from("client_credentials")
+        .select(
+          "id, platform, label, url, username, notes, has_secret, secret_updated_at, last_revealed_at, revealer:profiles!client_credentials_last_revealed_by_fkey(full_name)",
+        )
+        .eq("client_id", id)
+        .order("platform")
+        .order("created_at");
+      if (credError) {
+        body = <ErrorState description="Não foi possível carregar os acessos. Recarregue a página." />;
+        break;
+      }
+      body = (
+        <AcessosPanel
+          clientId={id}
+          canEdit={canEdit}
+          configured={credentialsConfigured()}
+          items={(data ?? []).map(({ revealer, ...c }) => ({
+            ...c,
+            lastRevealedBy: (Array.isArray(revealer) ? revealer[0] : revealer)?.full_name ?? null,
+          }))}
         />
       );
       break;

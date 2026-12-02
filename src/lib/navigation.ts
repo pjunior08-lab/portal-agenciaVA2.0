@@ -148,6 +148,7 @@ export const MODULES: ModuleDef[] = [
       "Ficha com visão geral e abas",
       "Central Estratégica compartilhável",
       "Acesso ao Portal do Cliente por convite",
+      "Acessos do cliente (logins) com senhas criptografadas",
     ],
   },
   {
