@@ -17,6 +17,8 @@ export const metadata: Metadata = {
     ],
     apple: "/brand/icon-180.png",
   },
+  // abre como aplicativo quando adicionado à tela de início do iPhone
+  appleWebApp: { capable: true, title: "Portal VA", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
