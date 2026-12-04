@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { createLabel, deleteLabel, updateLabel } from "@/features/demandas/actions";
@@ -143,6 +143,17 @@ export function LabelField({ data, value, onChange }: { data: DemandasData; valu
             ))}
           </Select>
         </div>
+        {current && (
+          <Button
+            size="icon"
+            variant="secondary"
+            aria-label={`Tirar a etiqueta ${current.name} desta demanda`}
+            title="Tirar etiqueta desta demanda"
+            onClick={() => onChange("")}
+          >
+            <X />
+          </Button>
+        )}
         {data.canEdit && current && (
           <Button
             size="icon"
