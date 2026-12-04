@@ -1343,8 +1343,8 @@ export type Database = {
         Relationships: [];
       };
       notification_reads: {
-        Row: { notification_id: string; read_at: string; user_id: string };
-        Insert: { notification_id: string; read_at?: string; user_id: string };
+        Row: { notification_id: string; read_at: string; user_id: string; cleared_at: string | null };
+        Insert: { notification_id: string; read_at?: string; user_id: string; cleared_at?: string | null };
         Update: Partial<Database["public"]["Tables"]["notification_reads"]["Insert"]>;
         Relationships: [];
       };
