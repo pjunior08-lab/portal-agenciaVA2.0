@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { today } from "@/lib/dates";
 import { memberCan, requireAdmin, requireMember, type MemberContext } from "@/lib/auth/session";
 import { authErrorMessage } from "@/lib/auth/errors";
 import type { ActionResult } from "@/features/configuracoes/actions";
-import { boardNameSchema, bulkIdsSchema, bulkMoveSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
+import { newTaskDefaults, boardNameSchema, bulkIdsSchema, bulkMoveSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
 
 const uuid = z.string().uuid();
 const NO_PERMISSION: ActionResult<never> = { ok: false, error: "Você não tem permissão para editar demandas." };
@@ -204,7 +205,7 @@ export async function createTask(boardId: string, input: unknown): Promise<Actio
   if (!ctx || !uuid.safeParse(boardId).success) return NO_PERMISSION;
   const parsed = taskSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { assignees, ...fields } = parsed.data;
+  const { assignees, ...fields } = newTaskDefaults(parsed.data, ctx.userId, today());
   const supabase = await createClient();
   const { data: last } = await supabase
     .from("tasks")

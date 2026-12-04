@@ -157,3 +157,20 @@ describe("filtros no endereço", () => {
     expect(bulkMoveSchema.safeParse({ ids: [id], boardId: id, columnId: "" }).success).toBe(false);
   });
 });
+
+describe("demanda nova", () => {
+  it("começa hoje e quem criou vira responsável", async () => {
+    const { newTaskDefaults } = await import("./schemas");
+    const r = newTaskDefaults({ start_date: null, due_date: null, assignees: [] }, "eu", "2026-12-04");
+    expect(r).toEqual({ start_date: "2026-12-04", due_date: null, assignees: ["eu"] });
+  });
+  it("respeita o que foi escolhido e não começa depois do prazo", async () => {
+    const { newTaskDefaults } = await import("./schemas");
+    expect(newTaskDefaults({ start_date: "2026-12-10", due_date: null, assignees: ["outra"] }, "eu", "2026-12-04")).toEqual({
+      start_date: "2026-12-10",
+      due_date: null,
+      assignees: ["outra"],
+    });
+    expect(newTaskDefaults({ start_date: null, due_date: "2026-12-01", assignees: [] }, "eu", "2026-12-04").start_date).toBe("2026-12-01");
+  });
+});

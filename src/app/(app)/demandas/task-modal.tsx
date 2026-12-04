@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Clock, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, SegmentedControl, Select, Textarea } from "@/components/ui";
 import { cn, formatBytes } from "@/lib/utils";
-import { isoToLocalInput, localInputToIso } from "@/lib/dates";
+import { isoToLocalInput, localInputToIso, today } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import {
   addLink,
@@ -24,7 +24,8 @@ import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { ChecklistPanel } from "@/features/checklist/panel";
 import { LabelField } from "./label-field";
 
-const toForm = (t: TaskView | null, columnId: string): TaskFormValues => ({
+// demanda nova: começa hoje e já tem quem criou como responsável (dá para trocar antes de salvar)
+const toForm = (t: TaskView | null, columnId: string, userId: string): TaskFormValues => ({
   title: t?.title ?? "",
   type: t?.type ?? "demanda",
   column_id: t?.column_id ?? columnId,
@@ -33,11 +34,27 @@ const toForm = (t: TaskView | null, columnId: string): TaskFormValues => ({
   description: t?.description ?? "",
   caption: t?.caption ?? "",
   priority: t?.priority ?? "",
-  start_date: t?.start_date ?? "",
+  start_date: t ? (t.start_date ?? "") : today(),
   due_date: t?.due_date ?? "",
   publish_at: t?.publish_at ? isoToLocalInput(t.publish_at) : "",
-  assignees: t?.assignees ?? [],
+  assignees: t ? t.assignees : [userId],
 });
+
+const createdFmt = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+/** "Criada por Gabi em 04/12/2026 às 16:12" */
+function createdLine(task: TaskView, people: DemandasData["people"]) {
+  const [date, time] = createdFmt.format(new Date(task.created_at)).split(", ");
+  const who = people.find((p) => p.id === task.created_by)?.name;
+  return `Criada ${who ? `por ${who} ` : ""}em ${date} às ${time}`;
+}
 
 export function TaskModal({
   data,
@@ -64,7 +81,7 @@ export function TaskModal({
     setValue,
     setError: setFieldError,
     formState: { errors, isDirty },
-  } = useForm<TaskFormValues>({ resolver: zodResolver(taskSchema), defaultValues: toForm(task, defaultColumnId) });
+  } = useForm<TaskFormValues>({ resolver: zodResolver(taskSchema), defaultValues: toForm(task, defaultColumnId, data.userId) });
   const type = watch("type");
   const caption = watch("caption") ?? "";
   const assignees = watch("assignees") ?? [];
@@ -137,6 +154,11 @@ export function TaskModal({
     >
       <form id="form-demanda" onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-[1fr_260px]" noValidate>
         {error && <Alert className="lg:col-span-2">{error}</Alert>}
+        {task && (
+          <p className="-mt-2 flex items-center gap-1.5 text-xs text-muted lg:col-span-2">
+            <Clock className="size-3.5" aria-hidden /> {createdLine(task, data.people)}
+          </p>
+        )}
         <fieldset disabled={!canWrite} className="flex min-w-0 flex-col gap-4">
           <SegmentedControl
             label="Tipo"

@@ -217,3 +217,16 @@ export function sortTasks<T extends TaskLike>(tasks: T[], sort: TaskSort): T[] {
 export function isOverdue(t: Pick<TaskRow, "due_date" | "completed_at">, today = todayFn()): boolean {
   return !!t.due_date && !t.completed_at && t.due_date < today;
 }
+
+/**
+ * Padrões de demanda nova: começa no dia em que foi criada (ou no prazo, se o prazo já passou)
+ * e, sem responsável escolhido, quem criou fica como responsável.
+ */
+export function newTaskDefaults<T extends { start_date: string | null; due_date: string | null; assignees: string[] }>(
+  input: T,
+  creatorId: string,
+  day: string,
+): T {
+  const start = input.start_date || (input.due_date && input.due_date < day ? input.due_date : day);
+  return { ...input, start_date: start, assignees: input.assignees.length ? input.assignees : [creatorId] };
+}
