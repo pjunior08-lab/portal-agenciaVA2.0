@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { registerServiceWorker } from "./push-toggle";
 import { createPortal } from "react-dom";
 import { Bell, X } from "lucide-react";
 
@@ -74,7 +75,7 @@ export function playChime() {
   }
 }
 
-/** Mostra o aviso na tela, toca o som e, com a aba em segundo plano, manda o aviso do sistema. Uma vez por notificação. */
+/** Mostra o aviso na tela e toca o som. Uma vez por notificação. (Com o app fechado, quem avisa é o push.) */
 export function announce(item: AlertItem) {
   if (seen.has(item.id)) return;
   seen.add(item.id);
@@ -82,22 +83,14 @@ export function announce(item: AlertItem) {
   emit();
   setTimeout(() => dismiss(item.id), SHOW_MS);
   if (soundEnabled()) playChime();
-  try {
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      const n = new Notification(item.title, { body: item.body ?? undefined, tag: item.id, icon: "/brand/simbolo-amarelo.png" });
-      n.onclick = () => {
-        window.focus();
-        if (item.link?.startsWith("/") && !item.link.startsWith("//")) window.location.assign(item.link);
-        n.close();
-      };
-    }
-  } catch {
-    // avisos do sistema indisponíveis
-  }
 }
 
 /** Fica uma vez no layout; desenha os avisos no canto da tela. */
 export function NotificationToasts() {
+  // service worker sempre registrado: mantém o push funcionando com o app fechado
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
   const list = useSyncExternalStore(
     subscribe,
     () => toasts,

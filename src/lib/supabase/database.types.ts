@@ -926,6 +926,23 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["client_credentials"]["Row"]>;
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          agency_id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent: string;
+          created_at: string;
+          last_used_at: string | null;
+        };
+        Insert: Partial<Database["public"]["Tables"]["push_subscriptions"]["Row"]> &
+          Pick<Database["public"]["Tables"]["push_subscriptions"]["Row"], "agency_id" | "user_id" | "endpoint" | "p256dh" | "auth">;
+        Update: Partial<Database["public"]["Tables"]["push_subscriptions"]["Row"]>;
+        Relationships: [];
+      };
       ai_usage: {
         Row: {
           id: string;
@@ -1389,6 +1406,12 @@ export type Database = {
       };
     };
     Functions: {
+      push_subscribe: { Args: { a: string; ep: string; key_p256dh: string; key_auth: string; ua: string }; Returns: undefined };
+      push_targets: {
+        Args: { secret: string; notif: string };
+        Returns: { endpoint: string; p256dh: string; auth: string; title: string; body: string | null; link: string | null }[];
+      };
+      push_drop: { Args: { secret: string; ep: string }; Returns: undefined };
       remove_member: { Args: { a: string; u: string }; Returns: undefined };
       credential_set_secret: { Args: { cred: string; cipher: string | null }; Returns: undefined };
       credential_reveal: { Args: { cred: string }; Returns: string | null };

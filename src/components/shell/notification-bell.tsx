@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, useTransition } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Bell, BellRing, CheckCheck, Volume2, VolumeX } from "lucide-react";
+import { Bell, CheckCheck, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -12,6 +12,7 @@ import {
   type NotificationItem,
 } from "@/features/notificacoes/actions";
 import { announce, playChime, setSoundEnabled, soundEnabled } from "./notification-alert";
+import { PushToggle } from "./push-toggle";
 
 const when = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -56,10 +57,8 @@ export function NotificationBell({ className }: { className?: string }) {
   }, [refresh, channelId]);
 
   const [sound, setSound] = useState(true);
-  const [permission, setPermission] = useState<NotificationPermission | "indisponivel">("indisponivel");
   useEffect(() => {
     setSound(soundEnabled());
-    setPermission("Notification" in window ? Notification.permission : "indisponivel");
   }, []);
 
   const toggleSound = () => {
@@ -67,14 +66,6 @@ export function NotificationBell({ className }: { className?: string }) {
     setSound(next);
     setSoundEnabled(next);
     if (next) playChime();
-  };
-
-  const askPermission = async () => {
-    try {
-      setPermission(await Notification.requestPermission());
-    } catch {
-      setPermission("denied");
-    }
   };
 
   const markRead = (ids: string[]) => {
@@ -131,15 +122,7 @@ export function NotificationBell({ className }: { className?: string }) {
               {sound ? <Volume2 className="size-3.5" aria-hidden /> : <VolumeX className="size-3.5" aria-hidden />}
               {sound ? "Som ligado" : "Som desligado"}
             </button>
-            {permission === "default" && (
-              <button
-                type="button"
-                onClick={askPermission}
-                className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-medium text-ink hover:opacity-90"
-              >
-                <BellRing className="size-3.5" aria-hidden /> Avisar mesmo com o portal minimizado
-              </button>
-            )}
+            <PushToggle />
           </div>
           <ul className="max-h-[60vh] overflow-y-auto">
             {!loaded && <li className="p-4 text-center text-xs text-muted">Carregando…</li>}
