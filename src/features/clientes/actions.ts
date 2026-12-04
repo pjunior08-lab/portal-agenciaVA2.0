@@ -68,6 +68,26 @@ export async function updateClientAction(clientId: string, input: unknown): Prom
   return { ok: true };
 }
 
+/**
+ * Arquiva (sai das listas, das mensalidades automáticas e dos seletores, mas guarda todo o histórico)
+ * ou restaura o cliente como ativo.
+ */
+export async function setClientArchived(clientId: string, archived: boolean): Promise<ActionResult> {
+  const ctx = await requireEditor();
+  if (!ctx || !uuid.safeParse(clientId).success) return NO_PERMISSION;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clients")
+    .update({ status: archived ? "arquivado" : "ativo" })
+    .eq("id", clientId)
+    .eq("agency_id", ctx.agency.id)
+    .select("id");
+  if (error) return { ok: false, error: authErrorMessage(error) };
+  if (!data?.length) return NO_PERMISSION;
+  refresh(clientId);
+  return { ok: true };
+}
+
 /** Exclui o cliente e tudo dele (anotações, arquivos, portal). Só administradores. */
 export async function deleteClientAction(clientId: string): Promise<ActionResult> {
   const ctx = await requireAdmin();
