@@ -1,0 +1,3 @@
+-- Teste: remover da equipe. Rodado em 04/12/2026 dentro de um bloco que termina em erro (tudo desfeito): 3/3.
+--  OK colaborador não remove | OK admin não remove a si | OK admin remove colaborador (some de agency_members e member_module_access)
+-- Também protegido no banco: a agência nunca fica sem administrador ativo.

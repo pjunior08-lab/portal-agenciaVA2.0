@@ -1389,6 +1389,7 @@ export type Database = {
       };
     };
     Functions: {
+      remove_member: { Args: { a: string; u: string }; Returns: undefined };
       credential_set_secret: { Args: { cred: string; cipher: string | null }; Returns: undefined };
       credential_reveal: { Args: { cred: string }; Returns: string | null };
       social_store_pending: { Args: { a: string; items: Json }; Returns: number };

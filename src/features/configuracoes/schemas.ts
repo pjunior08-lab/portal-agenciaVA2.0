@@ -55,6 +55,9 @@ export const memberStatusSchema = z.object({
   status: z.enum(["ativo", "desativado"]),
 });
 
+/** Remover alguém da equipe (o banco também confere: só admin, não a si mesmo, nunca o último admin). */
+export const memberRemoveSchema = z.object({ userId: z.string().uuid() });
+
 export type ProfileValues = z.input<typeof profileSchema>;
 export type AgencyValues = z.input<typeof agencySchema>;
 export type InviteValues = z.input<typeof inviteSchema>;

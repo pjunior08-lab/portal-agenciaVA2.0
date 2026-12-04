@@ -12,6 +12,7 @@ import {
   memberAccessSchema,
   memberRoleSchema,
   memberStatusSchema,
+  memberRemoveSchema,
   profileSchema,
 } from "./schemas";
 
@@ -106,6 +107,23 @@ export async function updateMemberStatus(input: unknown): Promise<ActionResult> 
     .eq("user_id", parsed.data.userId);
   if (error) return { ok: false, error: authErrorMessage(error) };
   revalidatePath("/configuracoes");
+  return { ok: true };
+}
+
+/** Tira a pessoa da equipe. A conta de login continua existindo, mas sem acesso a nada da agência. */
+export async function removeMember(input: unknown): Promise<ActionResult> {
+  const ctx = await requireAdmin();
+  const parsed = memberRemoveSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  if (parsed.data.userId === ctx.userId) return { ok: false, error: "Você não pode remover a si mesmo." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_member", { a: ctx.agency.id, u: parsed.data.userId });
+  if (error) {
+    // mensagens do banco já vêm em português para estes casos
+    const known = ["42501", "22023", "P0002"].includes(error.code ?? "");
+    return { ok: false, error: known ? error.message : authErrorMessage(error) };
+  }
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 

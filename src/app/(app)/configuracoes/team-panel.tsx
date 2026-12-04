@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Copy, KeyRound, MailPlus, Users } from "lucide-react";
+import { Check, Copy, KeyRound, MailPlus, Trash2, Users } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import {
   createInvitation,
+  removeMember,
   revokeInvitation,
   setMemberAccess,
   updateMemberRole,
@@ -51,6 +52,7 @@ const date = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit"
 export function TeamPanel({ members, invites }: { members: MemberRow[]; invites: InviteRow[] }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [accessFor, setAccessFor] = useState<MemberRow | null>(null);
+  const [removing, setRemoving] = useState<MemberRow | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -124,6 +126,19 @@ export function TeamPanel({ members, invites }: { members: MemberRow[]; invites:
                   {m.status === "ativo" ? "Desativar" : "Reativar"}
                 </Button>
               )}
+              {!m.isSelf && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-danger"
+                  disabled={pending}
+                  onClick={() => setRemoving(m)}
+                  aria-label={`Remover ${m.name} da equipe`}
+                  title="Remover da equipe"
+                >
+                  <Trash2 />
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -153,6 +168,7 @@ export function TeamPanel({ members, invites }: { members: MemberRow[]; invites:
       </SectionCard>
 
       <InviteModal open={inviteOpen} onOpenChange={setInviteOpen} />
+      {removing && <RemoveMemberModal member={removing} onClose={() => setRemoving(null)} />}
       {accessFor && <AccessModal member={accessFor} onClose={() => setAccessFor(null)} />}
     </div>
   );
@@ -298,6 +314,57 @@ function AccessModal({ member, onClose }: { member: MemberRow; onClose: () => vo
       {error && <Alert className="mb-3">{error}</Alert>}
       <AccessMatrix value={access} onChange={setAccess} />
       <p className="mt-3 text-xs text-muted">{GRANTABLE.length} módulos podem ser liberados.</p>
+    </Modal>
+  );
+}
+
+function RemoveMemberModal({ member, onClose }: { member: MemberRow; onClose: () => void }) {
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <Modal
+      open
+      onOpenChange={(v) => !v && onClose()}
+      title="Remover"
+      accent={member.name}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            Cancelar
+          </Button>
+          <Button
+            variant="danger"
+            loading={pending}
+            onClick={() =>
+              start(async () => {
+                setError("");
+                const r = await removeMember({ userId: member.userId });
+                if (!r.ok) return setError(r.error);
+                onClose();
+              })
+            }
+          >
+            <Trash2 /> Remover da equipe
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 text-sm">
+        {error && <Alert>{error}</Alert>}
+        <p>
+          <strong>{member.name}</strong> ({member.email}) deixa de acessar o portal da agência na hora.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>sai das demandas em que é responsável, das conversas e dos eventos;</li>
+          <li>perde os acessos aos módulos e a disponibilidade da agenda;</li>
+          <li>o que a pessoa criou (demandas, posts, anotações) continua no portal.</li>
+        </ul>
+        <p className="text-xs text-muted">
+          Não dá para desfazer. Para a pessoa voltar, é preciso mandar um convite novo. Se for só uma pausa, use
+          <strong> Desativar</strong>.
+        </p>
+      </div>
     </Modal>
   );
 }
