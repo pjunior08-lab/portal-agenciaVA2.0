@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, useTransition } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, BellRing, CheckCheck, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -11,6 +11,7 @@ import {
   markNotificationsRead,
   type NotificationItem,
 } from "@/features/notificacoes/actions";
+import { announce, playChime, setSoundEnabled, soundEnabled } from "./notification-alert";
 
 const when = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -42,12 +43,39 @@ export function NotificationBell({ className }: { className?: string }) {
     const supabase = createClient();
     const channel = supabase
       .channel(`notificacoes:${channelId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, () => refresh())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (payload) => {
+        const n = payload.new as { id?: string; title?: string; body?: string | null; link?: string | null };
+        // só o que é novo de verdade (não ao abrir a página): aviso na tela + som
+        if (n?.id && n.title) announce({ id: n.id, title: n.title, body: n.body ?? null, link: n.link ?? null });
+        refresh();
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [refresh, channelId]);
+
+  const [sound, setSound] = useState(true);
+  const [permission, setPermission] = useState<NotificationPermission | "indisponivel">("indisponivel");
+  useEffect(() => {
+    setSound(soundEnabled());
+    setPermission("Notification" in window ? Notification.permission : "indisponivel");
+  }, []);
+
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    setSoundEnabled(next);
+    if (next) playChime();
+  };
+
+  const askPermission = async () => {
+    try {
+      setPermission(await Notification.requestPermission());
+    } catch {
+      setPermission("denied");
+    }
+  };
 
   const markRead = (ids: string[]) => {
     if (!ids.length) return;
@@ -90,6 +118,26 @@ export function NotificationBell({ className }: { className?: string }) {
                 onClick={() => markRead(items.filter((n) => !n.read).map((n) => n.id))}
               >
                 <CheckCheck className="size-3.5" aria-hidden /> Marcar todas como lidas
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5 px-2 pb-1.5">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted hover:text-ink"
+              aria-pressed={sound}
+            >
+              {sound ? <Volume2 className="size-3.5" aria-hidden /> : <VolumeX className="size-3.5" aria-hidden />}
+              {sound ? "Som ligado" : "Som desligado"}
+            </button>
+            {permission === "default" && (
+              <button
+                type="button"
+                onClick={askPermission}
+                className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-medium text-ink hover:opacity-90"
+              >
+                <BellRing className="size-3.5" aria-hidden /> Avisar mesmo com o portal minimizado
               </button>
             )}
           </div>

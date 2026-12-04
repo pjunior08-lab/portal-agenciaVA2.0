@@ -21,6 +21,9 @@ export interface TaskView extends TaskRow {
 export interface Person {
   id: string;
   name: string;
+  /** para o botão "Avisar" (e-mail / WhatsApp) dentro da demanda */
+  email?: string | null;
+  phone?: string | null;
 }
 
 export interface ClientOption {

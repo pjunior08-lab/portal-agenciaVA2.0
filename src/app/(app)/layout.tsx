@@ -1,5 +1,6 @@
 import { Sidebar, type ShellUser } from "@/components/shell/sidebar";
 import { MobileNav } from "@/components/shell/mobile-nav";
+import { NotificationToasts } from "@/components/shell/notification-alert";
 import { requireMember } from "@/lib/auth/session";
 import { parsePrefs } from "@/features/preferencias/schemas";
 
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
+      <NotificationToasts />
     </div>
   );
 }

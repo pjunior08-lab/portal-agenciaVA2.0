@@ -56,7 +56,7 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
     supabase.from("clients").select("id, name, cover_color, status").eq("agency_id", ctx.agency.id).order("name"),
     supabase
       .from("agency_members")
-      .select("user_id, profiles!agency_members_user_id_fkey(full_name, email)")
+      .select("user_id, profiles!agency_members_user_id_fkey(full_name, email, phone)")
       .eq("agency_id", ctx.agency.id)
       .eq("status", "ativo"),
   ]);
@@ -104,7 +104,7 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
           .map((c) => ({ id: c.id, name: c.name, color: c.cover_color })),
         people: (members.data ?? []).map((m) => {
           const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-          return { id: m.user_id, name: p?.full_name || p?.email || "Sem nome" };
+          return { id: m.user_id, name: p?.full_name || p?.email || "Sem nome", email: p?.email ?? null, phone: p?.phone ?? null };
         }),
         canEdit,
         isAdmin: ctx.role === "admin",

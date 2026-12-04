@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, Clock, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Clock, Mail, MessageCircle, Send, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, SegmentedControl, Select, Textarea } from "@/components/ui";
 import { cn, formatBytes } from "@/lib/utils";
 import { isoToLocalInput, localInputToIso, today } from "@/lib/dates";
@@ -23,6 +23,7 @@ import { MAX_FILE_BYTES, safeFileName } from "@/features/clientes/schemas";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { ChecklistPanel } from "@/features/checklist/panel";
 import { LabelField } from "./label-field";
+import { notifyLinks } from "@/features/demandas/notify";
 
 // demanda nova: começa hoje e já tem quem criou como responsável (dá para trocar antes de salvar)
 const toForm = (t: TaskView | null, columnId: string, userId: string): TaskFormValues => ({
@@ -253,6 +254,7 @@ export function TaskModal({
               ))}
             </div>
           </fieldset>
+          {task && <NotifyAssignees task={task} people={data.people.filter((p) => task.assignees.includes(p.id) && p.id !== data.userId)} />}
         </fieldset>
       </form>
 
@@ -377,5 +379,47 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
         </div>
       )}
     </section>
+  );
+}
+
+/** "Avisar": abre o e-mail ou o WhatsApp de quem clicou, com a mensagem pronta para cada responsável. */
+function NotifyAssignees({ task, people }: { task: TaskView; people: DemandasData["people"] }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => setUrl(`${window.location.origin}/demandas?quadro=${task.board_id}&demanda=${task.id}`), [task.board_id, task.id]);
+  if (!people.length || !url) return null;
+  const btn = "inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-[11px] font-medium hover:bg-surface-2";
+  const off = "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] text-muted-2";
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="flex items-center gap-1 text-xs font-medium text-muted">
+        <Send className="size-3.5" aria-hidden /> Avisar responsáveis
+      </p>
+      {people.map((p) => {
+        const links = notifyLinks(p, task, url);
+        return (
+          <div key={p.id} className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+            {links.email ? (
+              <a href={links.email} className={btn} aria-label={`Avisar ${p.name} por e-mail`}>
+                <Mail className="size-3.5" aria-hidden /> E-mail
+              </a>
+            ) : (
+              <span className={off} title="Sem e-mail no perfil">
+                <Mail className="size-3.5" aria-hidden /> E-mail
+              </span>
+            )}
+            {links.whatsapp ? (
+              <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" className={btn} aria-label={`Avisar ${p.name} no WhatsApp`}>
+                <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
+              </a>
+            ) : (
+              <span className={off} title="Sem celular no perfil (Configurações › Meu perfil)">
+                <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }

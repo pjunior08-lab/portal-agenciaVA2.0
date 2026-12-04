@@ -100,7 +100,16 @@ export function DemandasApp({ data }: { data: DemandasData }) {
       // sem armazenamento: o endereço já guarda os filtros
     }
   }, [filters, sort]);
-  const [editing, setEditing] = useState<TaskView | "new" | null>(null);
+  const [editing, setEditing] = useState<TaskView | "new" | null>(
+    () => data.tasks.find((t) => t.id === params.get("demanda")) ?? null,
+  );
+  // link da notificação (?demanda=...): abre a demanda uma vez e tira o parâmetro do endereço
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("demanda")) return;
+    url.searchParams.delete("demanda");
+    window.history.replaceState(null, "", url);
+  }, []);
   const [newInColumn, setNewInColumn] = useState<string | null>(null);
   const [boardModal, setBoardModal] = useState<"new" | "rename" | "delete" | "visual" | null>(null);
   const selection = useSelection();
