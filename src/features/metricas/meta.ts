@@ -181,40 +181,42 @@ async function facebook(row: MetricAccountRow, token: string): Promise<AccountMe
   };
 }
 
-async function load(row: MetricAccountRow): Promise<AccountMetrics> {
-  try {
-    const token = decryptToken(row.token_encrypted);
-    return row.network === "instagram" ? await instagram(row, token) : await facebook(row, token);
-  } catch (e) {
-    return {
-      accountId: row.id,
-      network: row.network === "instagram" ? "instagram" : "facebook",
-      username: row.username ?? row.network,
-      picture: safeUrl(row.picture_url),
-      followers: null,
-      postsCount: null,
-      reach30: null,
-      interactions30: null,
-      profileViews30: null,
-      recent: [],
-      notice: null,
-      error:
-        e instanceof MetaError && e.code === 190
-          ? "A conexão com esta conta expirou. Reconecte em Redes sociais."
-          : "Não foi possível ler os números desta conta agora.",
-    };
-  }
+async function fetchMetrics(row: MetricAccountRow): Promise<AccountMetrics> {
+  const token = decryptToken(row.token_encrypted);
+  return row.network === "instagram" ? instagram(row, token) : facebook(row, token);
 }
 
-/** Números de cada conta conectada; guardados por 1 hora para não pesar na Meta nem deixar a página lenta. */
+/** Cartão de erro (não fica guardado: na próxima visita tenta de novo). */
+function errorCard(row: MetricAccountRow, e: unknown): AccountMetrics {
+  const expired = e instanceof MetaError && e.code === 190;
+  const detail = e instanceof MetaError ? ` (Meta: ${e.message.slice(0, 160)})` : "";
+  return {
+    accountId: row.id,
+    network: row.network === "instagram" ? "instagram" : "facebook",
+    username: row.username ?? row.network,
+    picture: safeUrl(row.picture_url),
+    followers: null,
+    postsCount: null,
+    reach30: null,
+    interactions30: null,
+    profileViews30: null,
+    recent: [],
+    notice: null,
+    error: expired
+      ? `A Meta encerrou a conexão desta conta. Reconecte em Redes sociais.${detail}`
+      : `Não foi possível ler os números desta conta agora.${detail}`,
+  };
+}
+
 export async function accountMetrics(rows: MetricAccountRow[]): Promise<AccountMetrics[]> {
   return Promise.all(
     rows
       .filter((r) => (r.network === "instagram" || r.network === "facebook") && r.external_id)
-            // a chave muda quando a conta é reconectada (token novo), então os números atualizam na hora
+      // a chave muda quando a conta é reconectada (token novo), então os números atualizam na hora
       .map((r) => {
         const v = createHash("sha256").update(r.token_encrypted).digest("hex").slice(0, 12);
-        return unstable_cache(() => load(r), ["metricas-v2", r.id, v], { revalidate: 3600 })();
+        // só resultado bom fica guardado; erro é refeito na próxima visita
+        return unstable_cache(() => fetchMetrics(r), ["metricas-v3", r.id, v], { revalidate: 3600 })().catch((e) => errorCard(r, e));
       }),
   );
 }
