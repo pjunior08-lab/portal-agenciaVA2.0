@@ -5,11 +5,15 @@ import { Card, EmptyState } from "@/components/ui";
 import { memberCan, requireMember } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { aiConfigured } from "@/lib/ai/anthropic";
+import { redirect } from "next/navigation";
+import { getModule } from "@/lib/navigation";
 import { AssistantApp } from "./assistant-app";
 
 export const metadata: Metadata = { title: "Assistente IA" };
 
 export default async function AssistentePage({ searchParams }: { searchParams: Promise<{ cliente?: string }> }) {
+  // módulo tirado do portal: o endereço volta para o Início
+  if (getModule("maestro")?.hidden) redirect("/inicio");
   const ctx = await requireMember();
   if (!memberCan(ctx, "maestro")) {
     return (

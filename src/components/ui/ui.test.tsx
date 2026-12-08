@@ -74,3 +74,10 @@ describe("navegação", () => {
     }
   });
 });
+
+describe("módulos fora do portal", () => {
+  it("o Assistente IA está fora do menu (decisão de 08/12)", async () => {
+    const { MODULES } = await import("@/lib/navigation");
+    expect(MODULES.filter((m) => m.hidden).map((m) => m.slug)).toEqual(["maestro"]);
+  });
+});

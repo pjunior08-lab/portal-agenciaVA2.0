@@ -67,7 +67,7 @@ export function SidebarContent({
   // só mostra o que a pessoa pode abrir; o banco também bloqueia
   // ordem e "Mais áreas" conforme a preferência da pessoa
   const visible = applyPrefs(
-    MODULES.filter((m) => canAccess(user, m.slug)),
+    MODULES.filter((m) => !m.hidden && canAccess(user, m.slug)),
     user.sidebar,
   );
   const mais = visible.filter((m) => m.group === "mais");

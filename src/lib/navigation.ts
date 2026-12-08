@@ -35,6 +35,8 @@ export interface ModuleDef {
   status: "confirmado" | "a-levantar";
   summary: string;
   features: string[];
+  /** Fora do menu e das permissões por decisão da agência (o código continua pronto para voltar). */
+  hidden?: boolean;
 }
 
 export const MODULES: ModuleDef[] = [
@@ -69,6 +71,8 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: "maestro",
+    // tirado do portal em 08/12/2026 até a agência decidir sobre a chave paga da API
+    hidden: true,
     label: "Assistente IA",
     icon: Sparkles,
     group: "operacao",

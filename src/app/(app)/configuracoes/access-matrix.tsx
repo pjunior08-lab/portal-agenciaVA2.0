@@ -5,7 +5,7 @@ import { ALWAYS_ALLOWED, LEVEL_LABEL } from "@/lib/auth/permissions";
 import type { AccessEntry } from "@/features/configuracoes/schemas";
 
 /** Módulos que um administrador pode liberar para colaboradores. */
-export const GRANTABLE = MODULES.filter((m) => !ALWAYS_ALLOWED.has(m.slug));
+export const GRANTABLE = MODULES.filter((m) => !m.hidden && !ALWAYS_ALLOWED.has(m.slug));
 
 type Level = "nenhum" | "ver" | "editar";
 

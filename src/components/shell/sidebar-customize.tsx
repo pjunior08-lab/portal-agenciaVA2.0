@@ -32,7 +32,7 @@ export function SidebarCustomize({ user }: { user: ShellUser }) {
 
 function CustomizeModal({ user, onClose }: { user: ShellUser; onClose: () => void }) {
   const router = useRouter();
-  const allowed = MODULES.filter((m) => canAccess(user, m.slug));
+  const allowed = MODULES.filter((m) => !m.hidden && canAccess(user, m.slug));
   // começa da preferência atual: módulos que estavam em "Mais áreas" por padrão entram como escondidos
   const current = applyPrefs(allowed, user.sidebar);
   const [order, setOrder] = useState(current.map((m) => m.slug));
