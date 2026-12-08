@@ -14,6 +14,7 @@ import {
 } from "@/features/notificacoes/actions";
 import { announce, playChime, setSoundEnabled, soundEnabled } from "./notification-alert";
 import { PushToggle } from "./push-toggle";
+import { isStaleDeployError, reloadOnce } from "@/lib/stale-deploy";
 import { SwipeToClear } from "./swipe-to-clear";
 
 const when = new Intl.DateTimeFormat("pt-BR", {
@@ -35,10 +36,16 @@ export function NotificationBell({ className }: { className?: string }) {
   const channelId = useId();
 
   const refresh = useCallback(async () => {
-    const r = await loadNotifications();
-    setItems(r.items);
-    setUnread(r.unread);
-    setLoaded(true);
+    try {
+      const r = await loadNotifications();
+      setItems(r.items);
+      setUnread(r.unread);
+    } catch (e) {
+      // portal atualizado com a aba aberta: recarrega em vez de quebrar a tela
+      if (isStaleDeployError(e)) reloadOnce();
+    } finally {
+      setLoaded(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -75,7 +82,7 @@ export function NotificationBell({ className }: { className?: string }) {
     if (!ids.length) return;
     setItems((cur) => cur.map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)));
     setUnread((u) => Math.max(0, u - ids.length));
-    start(() => markNotificationsRead(ids));
+    start(() => markNotificationsRead(ids).catch(() => undefined));
   };
 
   const clear = (ids: string[]) => {
@@ -83,7 +90,7 @@ export function NotificationBell({ className }: { className?: string }) {
     const wasUnread = items.filter((n) => ids.includes(n.id) && !n.read).length;
     setItems((cur) => cur.filter((n) => !ids.includes(n.id)));
     setUnread((u) => Math.max(0, u - wasUnread));
-    start(() => clearNotifications(ids));
+    start(() => clearNotifications(ids).catch(() => undefined));
   };
   const readIds = items.filter((n) => n.read).map((n) => n.id);
 
