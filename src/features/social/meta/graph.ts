@@ -13,6 +13,9 @@ export const META_SCOPES = [
   "instagram_basic",
   "instagram_content_publish",
   "business_management",
+  // estatísticas (aba Métricas e Relatório do cliente)
+  "instagram_manage_insights",
+  "read_insights",
 ];
 
 export function metaConfigured() {
@@ -117,6 +120,9 @@ export async function listAccounts(userToken: string): Promise<FoundAccount[]> {
   }
   return out;
 }
+
+/** Leitura simples na Graph API (usada pelas Métricas). */
+export const graphGet = <T>(path: string, params: Record<string, string>, token: string) => call<T>("GET", path, params, token);
 
 // ---------- publicação ----------
 export type PublishResult =

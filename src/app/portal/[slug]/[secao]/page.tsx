@@ -29,6 +29,9 @@ import { ChatThread } from "@/features/comunicacao/chat-thread";
 import { PortalApprovals, type PortalPost } from "./approvals";
 import { PortalCalendar } from "./calendar";
 import { formatBytes } from "@/lib/utils";
+import { AccountsMetrics, MonthSummary } from "@/features/metricas/panel";
+import { accountMetrics } from "@/features/metricas/meta";
+import { monthParam, parseReport } from "@/features/metricas/schemas";
 
 export const metadata: Metadata = { title: "Portal" };
 
@@ -39,7 +42,7 @@ export default async function PortalSection({
   searchParams,
 }: {
   params: Promise<{ slug: string; secao: string }>;
-  searchParams: Promise<{ envio?: string }>;
+  searchParams: Promise<{ envio?: string; mes?: string }>;
 }) {
   const { slug, secao } = await params;
   const p = await getPortal(slug);
@@ -411,6 +414,31 @@ export default async function PortalSection({
           placeholder="Escreva para a agência…"
         />
       </section>
+    );
+  }
+
+  if (section.id === "metricas" || section.id === "relatorio") {
+    const { mes } = await searchParams;
+    const month = monthParam(mes, today());
+    const [accs, report] = await Promise.all([
+      section.id === "metricas" ? supabase.rpc("client_metric_accounts", { c: p.clientId }) : Promise.resolve({ data: [], error: null }),
+      supabase.rpc("client_month_report", { c: p.clientId, month }),
+    ]);
+    if (accs.error || report.error) return <ErrorState description="Não foi possível carregar os números agora." />;
+    const summary = (
+      <MonthSummary
+        report={parseReport(report.data)}
+        month={month}
+        isCurrent={month.slice(0, 7) === today().slice(0, 7)}
+        hrefFor={(m) => `/portal/${slug}/${section.id}?mes=${m}`}
+      />
+    );
+    if (section.id === "relatorio") return summary;
+    return (
+      <div className="flex flex-col gap-4">
+        <AccountsMetrics accounts={await accountMetrics(accs.data ?? [])} />
+        {summary}
+      </div>
     );
   }
 

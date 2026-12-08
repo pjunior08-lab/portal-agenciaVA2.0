@@ -23,6 +23,10 @@ import { ChecklistPanel } from "@/features/checklist/panel";
 import { metaConfigured } from "@/features/social/meta/graph";
 import { credentialsConfigured } from "@/features/acessos/crypto";
 import { AcessosPanel } from "./acessos-panel";
+import { ContentPanel } from "./content-panel";
+import { AccountsMetrics, MonthSummary } from "@/features/metricas/panel";
+import { accountMetrics } from "@/features/metricas/meta";
+import { monthParam, parseReport } from "@/features/metricas/schemas";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -34,9 +38,8 @@ const TABS = [
   { id: "portal", label: "Portal do Cliente" },
   { id: "redes", label: "Redes sociais" },
   { id: "checklists", label: "Checklists" },
-  // abas cujo conteúdo depende de módulos de fases seguintes
-  { id: "conteudo", label: "Conteúdo", phase: 4, depends: "Aprovação e Social" },
-  { id: "metricas", label: "Métricas", phase: 9, depends: "integrações com as redes" },
+  { id: "conteudo", label: "Conteúdo" },
+  { id: "metricas", label: "Métricas" },
   { id: "financeiro", label: "Financeiro" },
   { id: "acessos", label: "Acessos" },
 ] as const;
@@ -46,9 +49,9 @@ export default async function ClientePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aba?: string; conectar?: string; meta?: string }>;
+  searchParams: Promise<{ aba?: string; conectar?: string; meta?: string; mes?: string }>;
 }) {
-  const [{ id }, { aba, conectar, meta }] = await Promise.all([params, searchParams]);
+  const [{ id }, { aba, conectar, meta, mes }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const ctx = await requireMember();
   if (!memberCan(ctx, "clientes")) notFound();
@@ -210,6 +213,73 @@ export default async function ClientePage({
       );
       break;
     }
+    case "conteudo": {
+      const canSeePosts = memberCan(ctx, "aprovacoes");
+      const canSeePublications = memberCan(ctx, "social");
+      const [posts, pubs] = await Promise.all([
+        canSeePosts
+          ? supabase
+              .from("posts")
+              .select("id, title, kind, status, networks, scheduled_at, sent_at, round")
+              .eq("client_id", id)
+              .order("sent_at", { ascending: false })
+              .limit(60)
+          : Promise.resolve({ data: [], error: null }),
+        canSeePublications
+          ? supabase
+              .from("social_publications")
+              .select("id, title, network, status, scheduled_at, published_at, permalink, last_error")
+              .eq("client_id", id)
+              .order("scheduled_at", { ascending: false })
+              .limit(60)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (posts.error || pubs.error) {
+        body = <ErrorState description="Não foi possível carregar o conteúdo deste cliente. Recarregue a página." />;
+        break;
+      }
+      body = (
+        <ContentPanel
+          posts={posts.data ?? []}
+          publications={pubs.data ?? []}
+          canSeePosts={canSeePosts}
+          canSeePublications={canSeePublications}
+          now={new Date().toISOString()}
+        />
+      );
+      break;
+    }
+    case "metricas": {
+      const month = monthParam(mes, today());
+      const [accs, report] = await Promise.all([
+        supabase.rpc("client_metric_accounts", { c: id }),
+        supabase.rpc("client_month_report", { c: id, month }),
+      ]);
+      if (accs.error || report.error) {
+        body = <ErrorState description="Não foi possível carregar as métricas. Recarregue a página." />;
+        break;
+      }
+      const metrics = await accountMetrics(accs.data ?? []);
+      body = (
+        <div className="flex flex-col gap-4">
+          <MonthSummary
+            report={parseReport(report.data)}
+            month={month}
+            isCurrent={month.slice(0, 7) === today().slice(0, 7)}
+            hrefFor={(m) => `/clientes/${id}?aba=metricas&mes=${m}`}
+          />
+          <AccountsMetrics
+            accounts={metrics}
+            emptyAction={
+              <Link href={`/clientes/${id}?aba=redes`} className="text-xs font-medium text-brand-strong hover:underline">
+                Conectar as redes deste cliente
+              </Link>
+            }
+          />
+        </div>
+      );
+      break;
+    }
     case "acessos": {
       const { data, error: credError } = await supabase
         .from("client_credentials")
@@ -320,16 +390,6 @@ export default async function ClientePage({
       );
       break;
     }
-    default:
-      body = (
-        <Card>
-          <EmptyState
-            icon={Hammer}
-            title={`${tab.label} chega na Fase ${"phase" in tab ? tab.phase : ""}`}
-            description={`Esta aba mostra dados de ${"depends" in tab ? tab.depends : "outro módulo"}, que ainda não foi construído.`}
-          />
-        </Card>
-      );
   }
 
   return (
@@ -380,11 +440,7 @@ export default async function ClientePage({
             aria-current={tab.id === t.id ? "page" : undefined}
             className={cn(
               "inline-flex h-7 shrink-0 items-center rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors",
-              tab.id === t.id
-                ? "bg-brand text-brand-ink"
-                : "phase" in t
-                  ? "text-muted-2 hover:text-ink"
-                  : "text-muted hover:text-ink",
+              tab.id === t.id ? "bg-brand text-brand-ink" : "text-muted hover:text-ink",
             )}
           >
             {t.label}

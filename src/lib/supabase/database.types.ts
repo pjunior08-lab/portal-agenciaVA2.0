@@ -1406,6 +1406,19 @@ export type Database = {
       };
     };
     Functions: {
+      client_metric_accounts: {
+        Args: { c: string };
+        Returns: {
+          id: string;
+          network: SocialNetwork;
+          username: string | null;
+          external_id: string | null;
+          page_id: string | null;
+          picture_url: string | null;
+          token_encrypted: string;
+        }[];
+      };
+      client_month_report: { Args: { c: string; month: string }; Returns: unknown };
       push_subscribe: { Args: { a: string; ep: string; key_p256dh: string; key_auth: string; ua: string }; Returns: undefined };
       push_targets: {
         Args: { secret: string; notif: string };

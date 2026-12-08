@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Portal" };
 
 /** Fase atual do sistema: seções de fases posteriores mostram "em breve". */
-const CURRENT_PHASE = 8;
+// todas as seções do Portal do Cliente já estão prontas
+const CURRENT_PHASE = 10;
 
 export default async function PortalHome({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
