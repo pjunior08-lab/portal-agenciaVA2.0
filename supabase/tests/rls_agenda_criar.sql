@@ -1,0 +1,4 @@
+-- Teste (08/12/2026, dentro de bloco desfeito com erro proposital):
+--  OK administradora cria atividade privada e da agência (insert ... returning)
+--  OK dona vê as duas; participante convidado vê as duas
+--  OK colaborador que não foi convidado não vê a privada
