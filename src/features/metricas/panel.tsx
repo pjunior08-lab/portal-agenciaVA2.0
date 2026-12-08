@@ -1,9 +1,21 @@
 import Link from "next/link";
-import { BarChart3, ChevronLeft, ChevronRight, ExternalLink, Heart, MessageCircle, Share2, TriangleAlert } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, ExternalLink, TriangleAlert } from "lucide-react";
 import { EmptyState, SectionCard } from "@/components/ui";
 import { NETWORKS } from "@/features/aprovacoes/schemas";
 import type { SocialNetworkT } from "@/lib/supabase/database.types";
-import { compact, engagement, monthLabel, type AccountMetrics, type MonthReport } from "./schemas";
+import {
+  FORMAT_LABELS,
+  byFormat,
+  compact,
+  engagement,
+  monthLabel,
+  percent,
+  seconds,
+  type AccountMetrics,
+  type FormatRow,
+  type MonthReport,
+} from "./schemas";
+import { PostsGrid } from "./posts-grid";
 
 const dayFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 
@@ -29,48 +41,57 @@ function AccountCard({ m }: { m: AccountMetrics }) {
             <Metric label="Engajamento" value={eng.rate == null ? "—" : `${eng.rate.toLocaleString("pt-BR")}%`} hint="média por post ÷ seguidores" />
           </div>
           {m.notice && <p className="text-xs text-muted">{m.notice}</p>}
+          {byFormat(m.recent).length > 0 && <FormatTable rows={byFormat(m.recent)} />}
           {m.recent.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium text-muted">Últimos posts</p>
-              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {m.recent.map((p) => (
-                  <li key={p.id} className="overflow-hidden rounded-xl bg-surface-2">
-                    <a
-                      href={p.permalink ?? undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-full flex-col"
-                      aria-label={p.caption || "Abrir post"}
-                    >
-                      {p.thumbnail ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- imagem vem da Meta (domínio variável)
-                        <img src={p.thumbnail} alt="" loading="lazy" className="aspect-square w-full object-cover" />
-                      ) : (
-                        <span className="flex aspect-square items-center justify-center text-xs text-muted-2">sem imagem</span>
-                      )}
-                      <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 p-2 text-[11px] text-muted">
-                        <span className="inline-flex items-center gap-0.5">
-                          <Heart className="size-3" aria-hidden /> {compact(p.likes)}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5">
-                          <MessageCircle className="size-3" aria-hidden /> {compact(p.comments)}
-                        </span>
-                        {p.shares != null && (
-                          <span className="inline-flex items-center gap-0.5">
-                            <Share2 className="size-3" aria-hidden /> {compact(p.shares)}
-                          </span>
-                        )}
-                        <span className="ml-auto">{dayFmt.format(new Date(p.timestamp))}</span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <p className="mb-2 text-xs font-medium text-muted">Últimos posts · clique para ver os números de cada um</p>
+              <PostsGrid posts={m.recent} network={m.network} />
             </div>
           )}
         </div>
       )}
     </SectionCard>
+  );
+}
+
+/** Comparativo por tipo de criativo (Reels, Carrossel, Estático...). */
+function FormatTable({ rows }: { rows: FormatRow[] }) {
+  const reels = rows.some((r) => r.format === "reels");
+  return (
+    <div>
+      <p className="mb-2 text-xs font-medium text-muted">Por tipo de criativo (últimos posts)</p>
+      <div className="overflow-x-auto rounded-xl bg-surface-2">
+        <table className="w-full min-w-[520px] text-sm">
+          <thead>
+            <tr className="text-left text-[11px] text-muted">
+              <th className="px-3 py-2 font-medium">Tipo</th>
+              <th className="px-3 py-2 font-medium">Posts</th>
+              <th className="px-3 py-2 font-medium">Alcance médio</th>
+              <th className="px-3 py-2 font-medium">Interações médias</th>
+              <th className="px-3 py-2 font-medium">Engajamento</th>
+              <th className="px-3 py-2 font-medium">Salvamento</th>
+              {reels && <th className="px-3 py-2 font-medium">Tempo assistido</th>}
+              {reels && <th className="px-3 py-2 font-medium">Retenção 3 s</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.format} className="border-t border-line tabular-nums">
+                <td className="px-3 py-2 font-medium">{FORMAT_LABELS[r.format]}</td>
+                <td className="px-3 py-2">{r.count}</td>
+                <td className="px-3 py-2">{compact(r.avgReach)}</td>
+                <td className="px-3 py-2">{compact(r.avgInteractions)}</td>
+                <td className="px-3 py-2">{percent(r.avgEngagement)}</td>
+                <td className="px-3 py-2">{percent(r.avgSaves)}</td>
+                {reels && <td className="px-3 py-2">{r.format === "reels" ? seconds(r.avgWatchMs) : "—"}</td>}
+                {reels && <td className="px-3 py-2">{r.format === "reels" ? percent(r.avgHold3s) : "—"}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1 text-[10px] text-muted-2">Taxas sobre o alcance de cada post.</p>
+    </div>
   );
 }
 

@@ -41,3 +41,45 @@ describe("métricas", () => {
     expect(parseReport(null).published).toEqual([]);
   });
 });
+
+describe("métricas por post", async () => {
+  const { formatOf, metricsFor, parsePostInsights, postRates, byFormat } = await import("./schemas");
+  it("identifica o tipo do criativo", () => {
+    expect(formatOf("VIDEO", "REELS")).toBe("reels");
+    expect(formatOf("CAROUSEL_ALBUM", "FEED")).toBe("carrossel");
+    expect(formatOf("IMAGE", "FEED")).toBe("estatico");
+    expect(formatOf("VIDEO", "FEED")).toBe("video");
+    expect(formatOf(undefined, undefined)).toBeNull();
+  });
+  it("pede as métricas certas para cada tipo", () => {
+    expect(metricsFor("reels")).toContain("ig_reels_avg_watch_time");
+    expect(metricsFor("reels")).not.toContain("profile_visits");
+    expect(metricsFor("carrossel")).toContain("profile_visits");
+  });
+  it("lê a resposta da Meta nos dois formatos", () => {
+    const i = parsePostInsights([
+      { name: "reach", values: [{ value: 1000 }] },
+      { name: "total_interactions", total_value: { value: 80 } },
+      { name: "saved", values: [{ value: 20 }] },
+      { name: "reels_skip_rate", values: [{ value: 35 }] },
+    ]);
+    expect(i.reach).toBe(1000);
+    expect(i.interactions).toBe(80);
+    expect(i.views).toBeNull();
+    expect(postRates(i)).toEqual({ engagement: 8, saves: 2, shares: null, hold3s: 65 });
+    expect(postRates(null).engagement).toBeNull();
+  });
+  it("compara os tipos de criativo", () => {
+    const base = { caption: "", permalink: null, thumbnail: null, timestamp: "2026-12-01", likes: 0, comments: 0 };
+    const ins = (reach: number, inter: number) => parsePostInsights([{ name: "reach", values: [{ value: reach }] }, { name: "total_interactions", values: [{ value: inter }] }]);
+    const rows = byFormat([
+      { ...base, id: "1", format: "reels", insights: ins(1000, 100) },
+      { ...base, id: "2", format: "reels", insights: ins(3000, 100) },
+      { ...base, id: "3", format: "estatico", insights: ins(500, 50) },
+      { ...base, id: "4", format: "carrossel", insights: null },
+    ]);
+    expect(rows.map((r) => r.format)).toEqual(["reels", "estatico"]);
+    expect(rows[0]).toMatchObject({ count: 2, avgReach: 2000, avgInteractions: 100 });
+    expect(rows[1].avgEngagement).toBe(10);
+  });
+});

@@ -3,7 +3,17 @@ import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { decryptToken } from "@/features/social/meta/crypto";
 import { MetaError, graphGet } from "@/features/social/meta/graph";
-import { insightTotal, safeUrl, type AccountMetrics, type RecentPost } from "./schemas";
+import {
+  BASIC_METRICS,
+  formatOf,
+  insightTotal,
+  metricsFor,
+  parsePostInsights,
+  safeUrl,
+  type AccountMetrics,
+  type PostInsights,
+  type RecentPost,
+} from "./schemas";
 
 export interface MetricAccountRow {
   id: string;
@@ -41,8 +51,23 @@ async function instagram(row: MetricAccountRow, token: string): Promise<AccountM
       token,
     ),
     graphGet<{
-      data?: { id: string; caption?: string; permalink?: string; timestamp: string; like_count?: number; comments_count?: number; media_url?: string; thumbnail_url?: string; media_type?: string }[];
-    }>(`/${id}/media`, { fields: "id,caption,permalink,timestamp,like_count,comments_count,media_url,thumbnail_url,media_type", limit: "12" }, token),
+      data?: {
+        id: string;
+        caption?: string;
+        permalink?: string;
+        timestamp: string;
+        like_count?: number;
+        comments_count?: number;
+        media_url?: string;
+        thumbnail_url?: string;
+        media_type?: string;
+        media_product_type?: string;
+      }[];
+    }>(
+      `/${id}/media`,
+      { fields: "id,caption,permalink,timestamp,like_count,comments_count,media_url,thumbnail_url,media_type,media_product_type", limit: "12" },
+      token,
+    ),
   ]);
   base.username = profile.username ?? base.username;
   base.picture = safeUrl(profile.profile_picture_url) ?? base.picture;
@@ -57,8 +82,12 @@ async function instagram(row: MetricAccountRow, token: string): Promise<AccountM
       timestamp: m.timestamp,
       likes: m.like_count ?? 0,
       comments: m.comments_count ?? 0,
+      format: formatOf(m.media_type, m.media_product_type),
     }),
   );
+  // números de cada post (alcance, salvamentos, compartilhamentos, tempo assistido...)
+  const perPost = await Promise.all(base.recent.map((p) => postInsights(p.id, p.format ?? null, token)));
+  base.recent = base.recent.map((p, i) => ({ ...p, insights: perPost[i] }));
   // alcance e interações dos últimos 30 dias: precisam da permissão instagram_manage_insights
   try {
     const until = Math.floor(Date.now() / 1000);
@@ -83,6 +112,20 @@ async function instagram(row: MetricAccountRow, token: string): Promise<AccountM
         : "A Meta não devolveu o alcance agora. Tente mais tarde.";
   }
   return base;
+}
+
+/** Estatísticas de um post. Se a Meta recusar a lista completa, tenta só as básicas. */
+async function postInsights(mediaId: string, format: RecentPost["format"], token: string): Promise<PostInsights | null> {
+  type Resp = { data?: { name: string; values?: { value?: number }[]; total_value?: { value?: number } }[] };
+  for (const metrics of [metricsFor(format ?? null), BASIC_METRICS]) {
+    try {
+      const r = await graphGet<Resp>(`/${mediaId}/insights`, { metric: metrics.join(",") }, token);
+      return parsePostInsights(r.data);
+    } catch {
+      // tenta a lista menor
+    }
+  }
+  return null;
 }
 
 async function facebook(row: MetricAccountRow, token: string): Promise<AccountMetrics> {
@@ -171,7 +214,7 @@ export async function accountMetrics(rows: MetricAccountRow[]): Promise<AccountM
             // a chave muda quando a conta é reconectada (token novo), então os números atualizam na hora
       .map((r) => {
         const v = createHash("sha256").update(r.token_encrypted).digest("hex").slice(0, 12);
-        return unstable_cache(() => load(r), ["metricas", r.id, v], { revalidate: 3600 })();
+        return unstable_cache(() => load(r), ["metricas-v2", r.id, v], { revalidate: 3600 })();
       }),
   );
 }
