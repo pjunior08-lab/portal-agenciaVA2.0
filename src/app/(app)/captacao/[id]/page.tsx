@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Card, EmptyState, ErrorState } from "@/components/ui";
 import { memberCan, requireMember } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { loadPeopleAndClients, parseScenes, todaySP } from "../data";
+import { loadPeopleAndClients, loadTaskCandidates, parseScenes, todaySP } from "../data";
 import { ShootDetail } from "./shoot-detail";
 
 export const metadata: Metadata = { title: "Captação" };
@@ -33,7 +33,7 @@ export default async function ShootPage({ params }: { params: Promise<{ id: stri
       .maybeSingle(),
     supabase
       .from("shoot_items")
-      .select("id, destination, format, title, script, scenes, notes")
+      .select("id, destination, format, title, script, scenes, notes, source_task_id, tasks(board_id)")
       .eq("shoot_id", id)
       .order("position")
       .order("created_at"),
@@ -44,11 +44,19 @@ export default async function ShootPage({ params }: { params: Promise<{ id: stri
   const s = shoot.data;
   const c = Array.isArray(s.clients) ? s.clients[0] : s.clients;
   const canEdit = memberCan(ctx, "captacao", "editar");
+  // sugestões das Demandas: só para quem edita a Captação e vê as Demandas
+  const canImport = canEdit && memberCan(ctx, "demandas");
+  const candidates = canImport ? await loadTaskCandidates(ctx, { id: s.client_id, name: c?.name ?? "" }, s.shoot_date) : [];
 
   return (
     <ShootDetail
       shoot={{ ...s, clientName: c?.name ?? "Cliente" }}
-      items={(items.data ?? []).map((i) => ({ ...i, scenes: parseScenes(i.scenes) }))}
+      items={(items.data ?? []).map(({ tasks, ...i }) => ({
+        ...i,
+        scenes: parseScenes(i.scenes),
+        sourceBoardId: (Array.isArray(tasks) ? tasks[0] : tasks)?.board_id ?? null,
+      }))}
+      candidates={canImport ? candidates : null}
       people={base.people}
       clients={base.clients}
       canEdit={canEdit}

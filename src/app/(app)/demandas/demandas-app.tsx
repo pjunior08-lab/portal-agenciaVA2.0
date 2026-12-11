@@ -33,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { createBoard, deleteBoard, updateBoard } from "@/features/demandas/actions";
 import { EMPTY_FILTERS, PRIORITIES, filterTasks, readFilters, sortTasks, writeFilters, FILTER_PARAMS, type TaskFilters, type TaskSort } from "@/features/demandas/schemas";
+import { WeekFilter } from "./week-filter";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { KanbanView } from "./kanban-view";
 import { ListView } from "./list-view";
@@ -81,7 +82,8 @@ export function DemandasApp({ data }: { data: DemandasData }) {
       const saved = window.localStorage.getItem(FILTERS_KEY);
       if (!saved) return;
       const r = readFilters(new URLSearchParams(saved));
-      setFilters(r.filters);
+      // a semana não volta sozinha: uma semana antiga salva confundiria quem abre a página
+      setFilters({ ...r.filters, week: "" });
       setSort(r.sort);
     } catch {
       // navegador sem armazenamento: segue sem filtros salvos
@@ -222,6 +224,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             className="h-8 bg-surface pl-9"
           />
         </div>
+        <WeekFilter value={filters.week} onChange={(week) => setFilters((f) => ({ ...f, week }))} />
         <FilterMenu
           label="Cliente"
           value={filters.client}

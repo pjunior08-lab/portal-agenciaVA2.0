@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,6 +13,8 @@ import {
   Clapperboard,
   Clock,
   FileText,
+  ExternalLink,
+  ListChecks,
   MapPin,
   Pencil,
   Plus,
@@ -23,7 +25,7 @@ import {
 import { PageHeader } from "@/components/shell/page-header";
 import { Alert, Badge, Button, buttonVariants, Card, EmptyState, Field, Input, Modal, Select, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { deleteItem, saveItem, setShootStatus, toggleScene } from "@/features/captacao/actions";
+import { deleteItem, importTasks, saveItem, setShootStatus, toggleScene } from "@/features/captacao/actions";
 import {
   DESTINATIONS,
   EMPTY_ITEM,
@@ -36,7 +38,7 @@ import {
   timeRange,
   type ItemInput,
 } from "@/features/captacao/schemas";
-import type { Person, ShootItemRow, ShootRow } from "../data";
+import type { Person, ShootItemRow, ShootRow, TaskCandidate } from "../data";
 import { ShootFormModal } from "../shoot-form";
 
 export function ShootDetail({
@@ -47,7 +49,9 @@ export function ShootDetail({
   canEdit,
   canCheck,
   today,
+  candidates,
 }: {
+  candidates: TaskCandidate[] | null;
   shoot: ShootRow;
   items: ShootItemRow[];
   people: Person[];
@@ -59,6 +63,10 @@ export function ShootDetail({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [editingShoot, setEditingShoot] = useState(false);
+  const params = useSearchParams();
+  // captação recém-criada (?importar=1) já abre as sugestões das Demandas
+  const [importing, setImporting] = useState(() => candidates !== null && params.get("importar") === "1" && initialItems.length === 0);
+  const [notice, setNotice] = useState("");
   const [editingItem, setEditingItem] = useState<ShootItemRow | "new-feed" | "new-stories" | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -106,6 +114,11 @@ export function ShootDetail({
             <Link href={`/captacao/${shoot.id}/roteiro`} className={buttonVariants({ variant: "secondary" })}>
               <FileText /> Gerar documento
             </Link>
+            {candidates && (
+              <Button variant="secondary" onClick={() => setImporting(true)}>
+                <ListChecks /> Puxar das Demandas
+              </Button>
+            )}
             {canEdit && (
               <Button variant="secondary" onClick={() => setEditingShoot(true)}>
                 <Pencil /> Editar
@@ -119,6 +132,11 @@ export function ShootDetail({
       </PageHeader>
 
       {error && <Alert className="mb-4">{error}</Alert>}
+      {notice && (
+        <Alert tone="success" className="mb-4">
+          {notice}
+        </Alert>
+      )}
 
       <Card className="mb-6 flex flex-col gap-3">
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -225,6 +243,21 @@ export function ShootDetail({
           onClose={() => setEditingShoot(false)}
         />
       )}
+      {importing && candidates && (
+        <ImportModal
+          shootId={shoot.id}
+          clientName={shoot.clientName}
+          candidates={candidates}
+          imported={new Set(items.map((i) => i.source_task_id).filter((x): x is string => !!x))}
+          onClose={() => setImporting(false)}
+          onDone={(msg) => {
+            setNotice(msg);
+            setImporting(false);
+            router.replace(`/captacao/${shoot.id}`);
+            router.refresh();
+          }}
+        />
+      )}
       {editingItem && (
         <ItemModal
           shootId={shoot.id}
@@ -268,10 +301,13 @@ function ItemCard({
         )}
       </div>
       {item.script && (
-        <div>
-          <p className="mb-1 text-xs font-medium text-muted">Roteiro</p>
+        // roteiro longo começa fechado para o checklist ficar à vista
+        <details open={item.script.length <= 400} className="group">
+          <summary className="mb-1 cursor-pointer text-xs font-medium text-muted hover:text-ink">
+            Roteiro <span className="group-open:hidden">(ver completo)</span>
+          </summary>
           <p className="text-sm whitespace-pre-wrap">{item.script}</p>
-        </div>
+        </details>
       )}
       {item.scenes.length > 0 && (
         <div>
@@ -304,6 +340,14 @@ function ItemCard({
         </div>
       )}
       {item.notes && <p className="text-xs whitespace-pre-wrap text-muted">Obs.: {item.notes}</p>}
+      {item.source_task_id && item.sourceBoardId && (
+        <Link
+          href={`/demandas?quadro=${item.sourceBoardId}&demanda=${item.source_task_id}`}
+          className="inline-flex items-center gap-1 self-start text-xs text-muted hover:text-ink"
+        >
+          <ExternalLink className="size-3.5" aria-hidden /> Abrir demanda
+        </Link>
+      )}
     </Card>
   );
 }
@@ -436,6 +480,119 @@ function ItemModal({
           <Textarea id="it-notes" rows={2} {...register("notes")} />
         </Field>
       </form>
+    </Modal>
+  );
+}
+
+const shortDate = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : null);
+
+/** Lista os conteúdos em aberto do cliente nas Demandas; os que precisam de gravação já vêm marcados. */
+function ImportModal({
+  shootId,
+  clientName,
+  candidates,
+  imported,
+  onClose,
+  onDone,
+}: {
+  shootId: string;
+  clientName: string;
+  candidates: TaskCandidate[];
+  imported: Set<string>;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [picked, setPicked] = useState<Set<string>>(
+    () => new Set(candidates.filter((c) => c.suggested && !imported.has(c.id)).map((c) => c.id)),
+  );
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const suggested = candidates.filter((c) => c.suggested);
+  const others = candidates.filter((c) => !c.suggested);
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const submit = () =>
+    start(async () => {
+      const ids = candidates.filter((c) => picked.has(c.id)).map((c) => c.id);
+      const r = await importTasks(shootId, ids);
+      if (!r.ok) return setError(r.error);
+      const { added, skipped } = r.data!;
+      onDone(
+        `${added} ${added === 1 ? "conteúdo puxado" : "conteúdos puxados"} das Demandas, com roteiro e checklist.` +
+          (skipped ? ` ${skipped} já ${skipped === 1 ? "estava" : "estavam"} na captação.` : "") +
+          " Confira as cenas e ajuste o que precisar.",
+      );
+    });
+
+  const group = (title: string, list: TaskCandidate[]) =>
+    list.length > 0 && (
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">{title}</legend>
+        {list.map((c) => {
+          const done = imported.has(c.id);
+          return (
+            <label
+              key={c.id}
+              className={cn("flex items-start gap-2 rounded-md px-2 py-1.5 text-sm", done ? "opacity-60" : "cursor-pointer hover:bg-surface-2")}
+            >
+              <input type="checkbox" className="mt-1 accent-brand" checked={done || picked.has(c.id)} disabled={done} onChange={() => toggle(c.id)} />
+              <span className="min-w-0 flex-1">
+                <span className="block">{c.title}</span>
+                <span className="text-xs text-muted">
+                  {[c.format, c.column, c.due_date && `prazo ${shortDate(c.due_date)}`, done && "já está na captação"].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+    );
+
+  return (
+    <Modal
+      open
+      onOpenChange={(v) => !v && onClose()}
+      title="Puxar das"
+      accent="Demandas"
+      size="lg"
+      footer={
+        <div className="flex w-full items-center gap-2">
+          <span className="text-xs text-muted">{picked.size} selecionado(s)</span>
+          <span className="flex-1" />
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button onClick={submit} loading={pending} disabled={picked.size === 0}>
+            Puxar {picked.size || ""} {picked.size === 1 ? "conteúdo" : "conteúdos"}
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {error && <Alert>{error}</Alert>}
+        <p className="text-sm text-muted">
+          Conteúdos em aberto de {clientName} nas Demandas. O roteiro vem da descrição da demanda e os tópicos do ROTEIRO e dos
+          TAKES viram o checklist do que gravar. Já deixamos marcados os que têm gravação na linha MATERIAL e os Stories da semana.
+        </p>
+        {candidates.length === 0 ? (
+          <EmptyState
+            icon={ListChecks}
+            title="Nenhum conteúdo em aberto deste cliente"
+            description="Nas Demandas, o conteúdo precisa ter este cliente ou uma etiqueta com o nome dele."
+          />
+        ) : (
+          <>
+            {group("Precisam de gravação", suggested)}
+            {group("Outros conteúdos em aberto", others)}
+          </>
+        )}
+      </div>
     </Modal>
   );
 }

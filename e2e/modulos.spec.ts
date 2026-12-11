@@ -102,6 +102,16 @@ test.describe("logado: novidades", () => {
     await expect(page.getByRole("button", { name: /Imprimir ou salvar PDF/ })).toBeVisible();
   });
 
+  test("demandas: filtro de semana fica no endereço e navega", async ({ page }) => {
+    await login(page);
+    await page.goto("/demandas?visao=lista&semana=2026-12-16");
+    const week = page.getByRole("group", { name: "Filtro por semana" });
+    await expect(week).toContainText("14 a 20/12");
+    await week.getByRole("button", { name: "Próxima semana" }).click();
+    await expect(week).toContainText("21 a 27/12");
+    await expect(page).toHaveURL(/semana=2026-12-21/);
+  });
+
   test("demandas: filtros ficam no endereço", async ({ page }) => {
     await login(page);
     await page.goto("/demandas?visao=lista&busca=teste-e2e");

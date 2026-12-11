@@ -93,7 +93,7 @@ export function ShootsApp({
           defaultClient={client}
           defaultDate={today}
           onClose={() => setCreating(false)}
-          onSaved={(id) => router.push(`/captacao/${id}`)}
+          onSaved={(id) => router.push(`/captacao/${id}?importar=1`)}
         />
       )}
     </>

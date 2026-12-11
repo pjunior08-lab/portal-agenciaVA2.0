@@ -101,7 +101,9 @@ export type Database = {
         };
         Insert: Partial<Database["public"]["Tables"]["tasks"]["Row"]> & Pick<Database["public"]["Tables"]["tasks"]["Row"], "agency_id" | "board_id" | "column_id" | "title">;
         Update: Partial<Database["public"]["Tables"]["tasks"]["Row"]>;
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "tasks_column_id_fkey"; columns: ["column_id"]; isOneToOne: false; referencedRelation: "board_columns"; referencedColumns: ["id"] },
+        ];
       };
       task_assignees: {
         Row: {
@@ -961,6 +963,7 @@ export type Database = {
           script: string;
           scenes: Json;
           notes: string;
+          source_task_id: string | null;
           position: number;
           created_by: string | null;
           created_at: string;
@@ -971,6 +974,7 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["shoot_items"]["Row"]>;
         Relationships: [
           { foreignKeyName: "shoot_items_shoot_id_fkey"; columns: ["shoot_id"]; isOneToOne: false; referencedRelation: "shoots"; referencedColumns: ["id"] },
+          { foreignKeyName: "shoot_items_source_task_id_fkey"; columns: ["source_task_id"]; isOneToOne: false; referencedRelation: "tasks"; referencedColumns: ["id"] },
         ];
       };
       push_subscriptions: {

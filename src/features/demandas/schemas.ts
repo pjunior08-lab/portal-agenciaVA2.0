@@ -144,9 +144,10 @@ export interface TaskFilters {
   priority: string; // "" | "alta" | "media" | "baixa" | "none"
   assignee: string; // "" | userId | "none"
   type: string; // "" | "post" | "demanda"
+  week: string; // "" | segunda-feira da semana (AAAA-MM-DD)
 }
 
-export const EMPTY_FILTERS: TaskFilters = { q: "", client: "", priority: "", assignee: "", type: "" };
+export const EMPTY_FILTERS: TaskFilters = { q: "", client: "", priority: "", assignee: "", type: "", week: "" };
 
 /** Nomes dos filtros no endereço da página (?cliente=...), para continuarem ao recarregar. */
 export const FILTER_PARAMS: Record<keyof TaskFilters | "sort", string> = {
@@ -155,6 +156,7 @@ export const FILTER_PARAMS: Record<keyof TaskFilters | "sort", string> = {
   priority: "prioridade",
   assignee: "responsavel",
   type: "tipo",
+  week: "semana",
   sort: "ordem",
 };
 const SORTS: TaskSort[] = ["quadro", "cliente", "titulo", "prazo"];
@@ -164,7 +166,14 @@ export function readFilters(params: { get: (k: string) => string | null }): { fi
   const get = (k: keyof TaskFilters) => (params.get(FILTER_PARAMS[k]) ?? "").slice(0, 120);
   const sort = params.get(FILTER_PARAMS.sort) as TaskSort | null;
   return {
-    filters: { q: get("q"), client: get("client"), priority: get("priority"), assignee: get("assignee"), type: get("type") },
+    filters: {
+      q: get("q"),
+      client: get("client"),
+      priority: get("priority"),
+      assignee: get("assignee"),
+      type: get("type"),
+      week: /^\d{4}-\d{2}-\d{2}$/.test(get("week")) ? weekStart(get("week")) : "",
+    },
     sort: sort && SORTS.includes(sort) ? sort : "quadro",
   };
 }
@@ -183,6 +192,8 @@ export function writeFilters(url: URL, filters: TaskFilters, sort: TaskSort): UR
 export type TaskSort = "quadro" | "cliente" | "titulo" | "prazo";
 
 export interface TaskLike extends Pick<TaskRow, "id" | "title" | "client_id" | "priority" | "type" | "due_date" | "position" | "completed_at"> {
+  start_date?: string | null;
+  publish_at?: string | null;
   assignees: string[];
   clientName?: string | null;
 }
@@ -195,8 +206,45 @@ export function filterTasks<T extends TaskLike>(tasks: T[], f: TaskFilters): T[]
       (!f.client || (f.client === "none" ? !t.client_id : t.client_id === f.client)) &&
       (!f.priority || (f.priority === "none" ? !t.priority : t.priority === f.priority)) &&
       (!f.assignee || (f.assignee === "none" ? t.assignees.length === 0 : t.assignees.includes(f.assignee))) &&
-      (!f.type || t.type === f.type),
+      (!f.type || t.type === f.type) &&
+      (!f.week || inWeek(t, f.week)),
   );
+}
+
+// ---------- Semana ----------
+const addDays = (d: string, n: number) => {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+};
+
+/** Segunda-feira da semana de uma data (AAAA-MM-DD). */
+export function weekStart(d: string): string {
+  const dow = new Date(`${d}T12:00:00Z`).getUTCDay(); // 0 = domingo
+  return addDays(d, dow === 0 ? -6 : 1 - dow);
+}
+export const shiftWeek = (monday: string, n: number) => addDays(monday, 7 * n);
+export const weekEnd = (monday: string) => addDays(monday, 6);
+
+/** "14 a 20/12" ou "28/12 a 03/01". */
+export function weekLabel(monday: string): string {
+  const end = weekEnd(monday);
+  const [, m1, d1] = monday.split("-");
+  const [, m2, d2] = end.split("-");
+  return m1 === m2 ? `${d1} a ${d2}/${m2}` : `${d1}/${m1} a ${d2}/${m2}`;
+}
+
+/**
+ * A demanda entra na semana se o período dela (início → prazo) cruza a semana.
+ * Sem início, vale só o prazo; sem prazo, a data de publicação ou o início.
+ */
+export function inWeek(t: Pick<TaskLike, "start_date" | "due_date" | "publish_at">, monday: string): boolean {
+  const end = t.due_date ?? t.publish_at?.slice(0, 10) ?? t.start_date ?? null;
+  const start = t.start_date ?? end;
+  if (!start || !end) return false;
+  const from = start <= end ? start : end;
+  const to = start <= end ? end : start;
+  return from <= weekEnd(monday) && to >= monday;
 }
 
 export function sortTasks<T extends TaskLike>(tasks: T[], sort: TaskSort): T[] {

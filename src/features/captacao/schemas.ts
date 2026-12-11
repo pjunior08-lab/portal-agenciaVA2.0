@@ -13,6 +13,7 @@ export const FORMATS = {
   stories: "Stories",
 } as const;
 export type ShootFormat = keyof typeof FORMATS;
+export type ShootDestination = keyof typeof DESTINATIONS;
 
 export const FEED_FORMATS: ShootFormat[] = ["reels", "carrossel", "estatico", "video"];
 
