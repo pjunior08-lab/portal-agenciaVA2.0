@@ -3,7 +3,7 @@
 -- Cada captação vira uma atividade na Agenda (visível para a agência, com a equipe convidada).
 
 insert into public.modules (slug, label, always_allowed, position)
-values ('captacao', 'Captação', false, 6)
+values ('captacao', 'Captação', false, 24)
 on conflict (slug) do nothing;
 
 -- ---------- Captações ----------
