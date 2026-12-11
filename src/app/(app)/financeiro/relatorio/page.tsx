@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Badge, ErrorState, SectionCard } from "@/components/ui";
+import { Badge, ErrorState, PrintButton, SectionCard } from "@/components/ui";
 import { requireMember } from "@/lib/auth/session";
 import { formatBRL } from "@/lib/utils";
 import { loadFinanceBase, loadTransactions } from "@/features/financeiro/data";
 import { monthEnd, monthName, monthReport, monthStart, shiftMonth } from "@/features/financeiro/schemas";
-import { PrintButton } from "./print-button";
+
 
 export const metadata: Metadata = { title: "Relatório do mês · Financeiro" };
 

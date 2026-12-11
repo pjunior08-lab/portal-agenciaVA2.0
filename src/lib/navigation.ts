@@ -1,4 +1,5 @@
 import {
+  Clapperboard,
   BarChart3,
   CalendarDays,
   CheckCircle2,
@@ -79,7 +80,27 @@ export const MODULES: ModuleDef[] = [
     phase: 10,
     status: "confirmado",
     summary: "Legendas no tom de cada cliente, ideias de pauta e resumo da semana.",
-    features: ["Legendas em 3 opções no tom de voz do cliente", "Ideias de pauta com formato", "Resumo da semana com demandas e aprovações", "Criar rascunho em Aprovações a partir da legenda"],
+    features: [
+      "Legendas em 3 opções no tom de voz do cliente",
+      "Ideias de pauta com formato",
+      "Resumo da semana com demandas e aprovações",
+      "Criar rascunho em Aprovações a partir da legenda",
+    ],
+  },
+  {
+    slug: "captacao",
+    label: "Captação",
+    icon: Clapperboard,
+    group: "operacao",
+    phase: 10,
+    status: "confirmado",
+    summary: "Dias de gravação dos clientes: roteiros e checklist do que gravar no Feed e nos Stories.",
+    features: [
+      "Captação marcada por cliente, data, horário, local e equipe (entra na Agenda)",
+      "Conteúdos de Feed (Reels, Carrossel, Estático, Vídeo) e de Stories com roteiro",
+      "Checklist do que gravar, marcado na hora pela equipe",
+      "Documento com todos os roteiros para imprimir ou salvar em PDF",
+    ],
   },
   {
     slug: "agenda",
@@ -210,7 +231,11 @@ export const MODULES: ModuleDef[] = [
     phase: 10,
     status: "confirmado",
     summary: "Campanhas de tráfego pago por cliente: verba planejada × investido.",
-    features: ["Campanhas por cliente, plataforma, objetivo e período", "Verba planejada, investido e saldo do mês", "Alerta de ritmo de gasto (mais rápido ou mais devagar que o período)"],
+    features: [
+      "Campanhas por cliente, plataforma, objetivo e período",
+      "Verba planejada, investido e saldo do mês",
+      "Alerta de ritmo de gasto (mais rápido ou mais devagar que o período)",
+    ],
   },
   {
     slug: "mapa-mental",
@@ -220,7 +245,10 @@ export const MODULES: ModuleDef[] = [
     phase: 8,
     status: "confirmado",
     summary: "Mapas mentais por cliente a partir de modelos.",
-    features: ["Mapas por cliente com salvamento automático", "Modelos: em branco, planejamento de campanha, briefing de cliente, pilares de conteúdo"],
+    features: [
+      "Mapas por cliente com salvamento automático",
+      "Modelos: em branco, planejamento de campanha, briefing de cliente, pilares de conteúdo",
+    ],
   },
   {
     slug: "funil",
@@ -230,7 +258,11 @@ export const MODULES: ModuleDef[] = [
     phase: 8,
     status: "confirmado",
     summary: "Desenho de funis de venda e marketing.",
-    features: ["Editor de etapas e ligações com salvamento automático", "Pastas e lixeira", "Modelos de funil"],
+    features: [
+      "Editor de etapas e ligações com salvamento automático",
+      "Pastas e lixeira",
+      "Modelos de funil",
+    ],
   },
   {
     slug: "comercial",
@@ -257,7 +289,10 @@ export const MODULES: ModuleDef[] = [
     phase: 8,
     status: "confirmado",
     summary: "Chat interno e chat com clientes.",
-    features: ["Conversas diretas e grupos com mensagens em tempo real e não lidas", "Chat com clientes pela seção Mensagens do Portal"],
+    features: [
+      "Conversas diretas e grupos com mensagens em tempo real e não lidas",
+      "Chat com clientes pela seção Mensagens do Portal",
+    ],
   },
   {
     slug: "configuracoes",
@@ -285,7 +320,11 @@ export const MODULES: ModuleDef[] = [
     phase: 10,
     status: "confirmado",
     summary: "Catálogo dos serviços da agência, usado nas Propostas.",
-    features: ["Serviço com preço base, cobrança e o que inclui", "Ativar/desativar e ordenar", "Escolher da tabela ao montar proposta"],
+    features: [
+      "Serviço com preço base, cobrança e o que inclui",
+      "Ativar/desativar e ordenar",
+      "Escolher da tabela ao montar proposta",
+    ],
   },
   {
     slug: "checklist",
@@ -295,7 +334,11 @@ export const MODULES: ModuleDef[] = [
     phase: 10,
     status: "confirmado",
     summary: "Modelos de checklist aplicados nas demandas e no perfil do cliente.",
-    features: ["Modelos com itens (um por linha)", "Aplicar em demanda ou cliente e marcar itens", "Modelos sugeridos: Antes de publicar, Cliente novo, Fechamento do mês"],
+    features: [
+      "Modelos com itens (um por linha)",
+      "Aplicar em demanda ou cliente e marcar itens",
+      "Modelos sugeridos: Antes de publicar, Cliente novo, Fechamento do mês",
+    ],
   },
   {
     slug: "desempenho",
@@ -305,7 +348,11 @@ export const MODULES: ModuleDef[] = [
     phase: 10,
     status: "confirmado",
     summary: "Números do mês por pessoa, tirados de Demandas e Aprovações.",
-    features: ["Demandas entregues e no prazo", "Posts aprovados de primeira e tempo de aprovação", "Administrador vê a equipe; colaborador vê só os próprios números"],
+    features: [
+      "Demandas entregues e no prazo",
+      "Posts aprovados de primeira e tempo de aprovação",
+      "Administrador vê a equipe; colaborador vê só os próprios números",
+    ],
   },
 ];
 

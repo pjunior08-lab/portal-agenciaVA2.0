@@ -16,7 +16,7 @@ async function login(page: Page) {
 }
 
 test.describe("módulos novos exigem login", () => {
-  for (const path of ["/servicos", "/checklist", "/plano-de-midia", "/desempenho", "/maestro", "/financeiro/relatorio"]) {
+  for (const path of ["/servicos", "/checklist", "/plano-de-midia", "/desempenho", "/maestro", "/financeiro/relatorio", "/captacao"]) {
     test(`${path} exige login e guarda o destino`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
@@ -86,6 +86,20 @@ test.describe("logado: novidades", () => {
     await login(page);
     await page.getByRole("button", { name: /Notificações/ }).first().click();
     await expect(page.getByRole("button", { name: /Som (ligado|desligado)/ })).toBeVisible();
+  });
+
+  test("captação: lista abre com filtros e o roteiro tem botão de imprimir", async ({ page }) => {
+    await login(page);
+    await page.goto("/captacao");
+    await expect(page.getByRole("heading", { name: "Captação" })).toBeVisible();
+    await expect(page.getByText(/chega na Fase/)).toHaveCount(0);
+    const first = page.locator('a[href^="/captacao/"]').first();
+    test.skip(!(await first.count()), "sem captações para abrir");
+    await first.click();
+    await expect(page.getByRole("region", { name: "Feed" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Stories" })).toBeVisible();
+    await page.getByRole("link", { name: "Gerar documento" }).click();
+    await expect(page.getByRole("button", { name: /Imprimir ou salvar PDF/ })).toBeVisible();
   });
 
   test("demandas: filtros ficam no endereço", async ({ page }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button } from "./button";
 
 /** Abre a impressão do navegador (dá para escolher "Salvar como PDF"). */
 export function PrintButton() {

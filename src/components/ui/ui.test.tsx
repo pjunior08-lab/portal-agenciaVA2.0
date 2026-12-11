@@ -60,10 +60,10 @@ describe("formatBRL", () => {
 });
 
 describe("navegação", () => {
-  it("tem slugs únicos e cobre os 20 itens do menu (17 + 3 em Mais áreas)", () => {
+  it("tem slugs únicos e cobre os 21 itens do menu (18 + 3 em Mais áreas)", () => {
     const slugs = MODULES.map((m) => m.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    expect(MODULES.filter((m) => m.group !== "mais")).toHaveLength(17);
+    expect(MODULES.filter((m) => m.group !== "mais")).toHaveLength(18);
     expect(MODULES.filter((m) => m.group === "mais")).toHaveLength(3);
   });
 

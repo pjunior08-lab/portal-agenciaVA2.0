@@ -926,6 +926,53 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["client_credentials"]["Row"]>;
         Relationships: [];
       };
+      shoots: {
+        Row: {
+          id: string;
+          agency_id: string;
+          client_id: string;
+          shoot_date: string;
+          start_time: string | null;
+          end_time: string | null;
+          location: string;
+          notes: string;
+          team: string[];
+          status: "agendada" | "realizada" | "cancelada";
+          event_id: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["shoots"]["Row"]> &
+          Pick<Database["public"]["Tables"]["shoots"]["Row"], "agency_id" | "client_id" | "shoot_date">;
+        Update: Partial<Database["public"]["Tables"]["shoots"]["Row"]>;
+        Relationships: [
+          { foreignKeyName: "shoots_client_id_fkey"; columns: ["client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+        ];
+      };
+      shoot_items: {
+        Row: {
+          id: string;
+          agency_id: string;
+          shoot_id: string;
+          destination: "feed" | "stories";
+          format: "reels" | "carrossel" | "estatico" | "video" | "stories";
+          title: string;
+          script: string;
+          scenes: Json;
+          notes: string;
+          position: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["shoot_items"]["Row"]> &
+          Pick<Database["public"]["Tables"]["shoot_items"]["Row"], "agency_id" | "shoot_id" | "destination" | "format" | "title">;
+        Update: Partial<Database["public"]["Tables"]["shoot_items"]["Row"]>;
+        Relationships: [
+          { foreignKeyName: "shoot_items_shoot_id_fkey"; columns: ["shoot_id"]; isOneToOne: false; referencedRelation: "shoots"; referencedColumns: ["id"] },
+        ];
+      };
       push_subscriptions: {
         Row: {
           id: string;
@@ -1406,6 +1453,7 @@ export type Database = {
       };
     };
     Functions: {
+      toggle_shoot_scene: { Args: { item: string; idx: number; done: boolean }; Returns: undefined };
       client_metric_accounts: {
         Args: { c: string };
         Returns: {

@@ -12,3 +12,4 @@ export * from "./media-thumb";
 export * from "./rich-text-editor";
 export * from "./charts";
 export * from "./flow-editor";
+export * from "./print-button";
