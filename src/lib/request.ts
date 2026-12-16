@@ -1,18 +1,19 @@
 import "server-only";
 import { headers } from "next/headers";
+import { clientIpFrom, siteUrlFrom } from "./request-core";
 
-/** Endereço do site a partir da requisição (para montar links públicos). */
+/**
+ * Endereço público do site (para links de proposta, contrato, retorno da Meta...).
+ * Com SITE_URL definido, usa sempre ele: o cabeçalho Host vem de quem faz a requisição
+ * e poderia ser forjado para gerar links apontando para outro site.
+ */
 export async function siteUrl() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : "";
+  return siteUrlFrom(process.env.SITE_URL, await headers());
 }
 
-/** IP de quem fez a requisição (Netlify informa em x-nf-client-connection-ip). */
+/** IP de quem fez a requisição, lido só do cabeçalho em que a hospedagem confia (ver request-core). */
 export async function clientIp() {
-  const h = await headers();
-  return (h.get("x-nf-client-connection-ip") ?? h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim().slice(0, 100) || null;
+  return clientIpFrom(process.env.CLIENT_IP_HEADER, await headers());
 }
 
 export async function userAgent() {
