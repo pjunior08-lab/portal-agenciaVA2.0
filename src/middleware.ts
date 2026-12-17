@@ -3,9 +3,38 @@ import { createServerClient } from "@supabase/ssr";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /** Rotas que não exigem login. */
-const PUBLIC_PREFIXES = ["/login", "/cadastro", "/recuperar-senha", "/convite", "/portal-convite", "/e", "/proposta", "/contrato", "/auth", "/f", "/api/comercial/leads", "/api/social/publicar", "/api/social/chave-nova", "/privacidade", "/manifest.webmanifest", "/sw.js", "/api/push/enviar"];
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/cadastro",
+  "/recuperar-senha",
+  "/convite",
+  "/portal-convite",
+  "/e",
+  "/proposta",
+  "/contrato",
+  "/auth",
+  "/f",
+  "/api/comercial/leads",
+  "/api/social/publicar",
+  "/api/social/chave-nova",
+  "/privacidade",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/api/push/enviar",
+];
 /** Rotas de login: quem já está logado é mandado para o sistema. */
 const GUEST_ONLY = ["/login", "/cadastro"];
+
+/** Só aceita uma origem https válida (evita redirecionar para endereço malformado). */
+function movedTo(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
 
 function isPublic(path: string) {
   return PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
@@ -17,6 +46,13 @@ function isPublic(path: string) {
  * Papel e acessos por módulo são verificados nas páginas e, de verdade, no banco (RLS).
  */
 export async function middleware(request: NextRequest) {
+  // Mudança de endereço: com MOVED_TO definido (só na hospedagem antiga), tudo vai para o endereço novo.
+  // As rotas chamadas pelo banco (agendador, push) não são redirecionadas: um POST não segue 301.
+  const moved = movedTo(process.env.MOVED_TO);
+  if (moved && !request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.redirect(`${moved}${request.nextUrl.pathname}${request.nextUrl.search}`, 308);
+  }
+
   const env = getSupabaseEnv();
   if (!env) return NextResponse.next();
 
