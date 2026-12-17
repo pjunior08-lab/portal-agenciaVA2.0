@@ -17,7 +17,22 @@ export function encryptToken(token: string, rawKey?: string): string {
   return ["v1", iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), data.toString("base64url")].join(".");
 }
 
+/**
+ * Decifra com a chave atual; sem chave explícita, tenta também SOCIAL_TOKEN_KEY_NEXT
+ * (usada só durante a troca de chave, para os dois lados funcionarem ao mesmo tempo).
+ */
 export function decryptToken(sealed: string, rawKey?: string): string {
+  if (rawKey !== undefined) return decryptWith(sealed, rawKey);
+  try {
+    return decryptWith(sealed);
+  } catch (e) {
+    const next = process.env.SOCIAL_TOKEN_KEY_NEXT;
+    if (next && next !== process.env.SOCIAL_TOKEN_KEY) return decryptWith(sealed, next);
+    throw e;
+  }
+}
+
+function decryptWith(sealed: string, rawKey?: string): string {
   const [v, iv, tag, data] = sealed.split(".");
   if (v !== "v1" || !iv || !tag || !data) throw new Error("Chave de acesso em formato inválido.");
   const decipher = createDecipheriv("aes-256-gcm", masterKey(rawKey), Buffer.from(iv, "base64url"));

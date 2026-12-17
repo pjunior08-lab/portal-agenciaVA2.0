@@ -21,6 +21,21 @@ describe("troca da chave das conexões da Meta", () => {
     expect(plan).toEqual({ items: [], alreadyNew: 1, failed: [] });
   });
 
+  it("durante a troca, quem só tem a chave antiga também abre tokens já na nova", () => {
+    const [cur, nxt] = [k(), k()];
+    const prev = { ...process.env };
+    process.env.SOCIAL_TOKEN_KEY = cur;
+    process.env.SOCIAL_TOKEN_KEY_NEXT = nxt;
+    try {
+      expect(decryptToken(encryptToken("VELHO", cur))).toBe("VELHO");
+      expect(decryptToken(encryptToken("NOVO", nxt))).toBe("NOVO");
+      delete process.env.SOCIAL_TOKEN_KEY_NEXT;
+      expect(() => decryptToken(encryptToken("NOVO", nxt))).toThrow();
+    } finally {
+      process.env = prev;
+    }
+  });
+
   it("token que não abre com nenhuma das chaves é apontado e não é regravado", () => {
     const plan = planRewrap([{ account_id: "a", token_encrypted: encryptToken("X", k()) }], k(), k());
     expect(plan.items).toEqual([]);
