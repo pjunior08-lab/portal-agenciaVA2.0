@@ -1487,6 +1487,14 @@ export type Database = {
       };
       social_link_accounts: { Args: { a: string; links: Json }; Returns: number };
       social_disconnect: { Args: { acc: string }; Returns: undefined };
+      social_tokens_export: {
+        Args: { secret: string };
+        Returns: { account_id: string; token_encrypted: string }[];
+      };
+      social_tokens_rewrap: {
+        Args: { secret: string; items: Json };
+        Returns: number;
+      };
       social_claim: {
         Args: { secret: string };
         Returns: {
