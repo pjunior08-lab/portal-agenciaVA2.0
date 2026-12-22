@@ -110,6 +110,22 @@ test.describe("logado: novidades", () => {
     await expect(tabs.locator('a[aria-current="page"]')).toHaveCount(1);
   });
 
+  test("demandas: filtros podem ser escondidos e etiquetas gerenciadas", async ({ page }) => {
+    await login(page);
+    await page.goto("/demandas");
+    const busca = page.getByRole("textbox", { name: "Buscar demanda" });
+    await expect(busca).toBeVisible();
+    await page.getByRole("button", { name: "Esconder filtros" }).click();
+    await expect(busca).toBeHidden();
+    await page.getByRole("button", { name: /Mostrar filtros/ }).click();
+    await expect(busca).toBeVisible();
+    const opcoes = page.getByRole("button", { name: /Opções do quadro/ });
+    test.skip(!(await opcoes.count()), "sem permissão de edição");
+    await opcoes.click();
+    await page.getByRole("menuitem", { name: "Gerenciar etiquetas" }).click();
+    await expect(page.getByRole("dialog")).toContainText("etiquetas");
+  });
+
   test("demandas: filtro de semana fica no endereço e navega", async ({ page }) => {
     await login(page);
     await page.goto("/demandas?visao=lista&semana=2026-12-16");

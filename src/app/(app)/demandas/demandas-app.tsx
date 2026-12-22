@@ -17,7 +17,9 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  Tag,
 } from "lucide-react";
+import { LabelsManager } from "./label-field";
 import { PageHeader } from "@/components/shell/page-header";
 import {
   Alert,
@@ -63,6 +65,7 @@ const VIEWS = [
 type ViewId = (typeof VIEWS)[number]["id"];
 
 const FILTERS_KEY = "demandas:filtros";
+const FILTERS_OPEN_KEY = "demandas:filtros-abertos";
 
 /** Endereço de outro quadro levando junto visão e filtros. */
 function boardQuery(boardId: string, view: string, filters: TaskFilters, sort: TaskSort) {
@@ -129,6 +132,25 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   }, []);
   const [newInColumn, setNewInColumn] = useState<string | null>(null);
   const [boardModal, setBoardModal] = useState<"new" | "rename" | "delete" | "visual" | null>(null);
+  const [labelsOpen, setLabelsOpen] = useState(false);
+  // filtros podem ficar recolhidos (lembra a escolha neste navegador)
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(FILTERS_OPEN_KEY) === "0") setFiltersOpen(false);
+    } catch {
+      // navegador sem armazenamento: fica aberto
+    }
+  }, []);
+  const toggleFilters = () =>
+    setFiltersOpen((open) => {
+      try {
+        window.localStorage.setItem(FILTERS_OPEN_KEY, open ? "0" : "1");
+      } catch {
+        // ignora
+      }
+      return !open;
+    });
   const selection = useSelection();
   const canSelect = data.canEdit && (view === "quadro" || view === "lista" || view === "arquivadas");
   const { clear: clearSelection } = selection;
@@ -154,6 +176,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
     [active, archived, filters, sort, view],
   );
   const filtering = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
+  const activeFilters = Object.values(filters).filter(Boolean).length;
 
   const openNew = (columnId?: string) => {
     setNewInColumn(columnId ?? null);
@@ -217,6 +240,9 @@ export function DemandasApp({ data }: { data: DemandasData }) {
               <MenuItem onSelect={() => setBoardModal("visual")}>
                 <Palette /> Personalizar visual
               </MenuItem>
+              <MenuItem onSelect={() => setLabelsOpen(true)}>
+                <Tag /> Gerenciar etiquetas
+              </MenuItem>
               {data.isAdmin && (
                 <MenuItem onSelect={() => setBoardModal("delete")} className="text-danger">
                   <Trash2 /> Excluir quadro
@@ -248,9 +274,32 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={toggleFilters}
+          aria-expanded={filtersOpen}
+          aria-controls="filtros-demandas"
+          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:text-ink"
+        >
+          <SlidersHorizontal className="size-3.5" aria-hidden />
+          {filtersOpen ? "Esconder filtros" : "Mostrar filtros"}
+          {!filtersOpen && activeFilters > 0 && (
+            <span className="rounded-full bg-brand px-1.5 text-[10px] text-brand-ink">{activeFilters}</span>
+          )}
+        </button>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      {!filtersOpen && filtering && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>
+            {activeFilters} {activeFilters === 1 ? "filtro ativo" : "filtros ativos"}
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+            Limpar filtros
+          </Button>
+        </div>
+      )}
+      <div id="filtros-demandas" hidden={!filtersOpen} className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-56">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
@@ -368,6 +417,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
       {canSelect && <BulkBar selection={selection} archived={view === "arquivadas"} data={data} />}
 
       <BoardModals mode={boardModal} onClose={() => setBoardModal(null)} data={data} />
+      {labelsOpen && <LabelsManager data={data} onClose={() => setLabelsOpen(false)} />}
     </>
   );
 }
