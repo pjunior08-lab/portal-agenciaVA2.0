@@ -17,7 +17,16 @@ export const TASK_TYPES: { value: TaskTypeT; label: string }[] = [
 export const CAPTION_LIMIT = 5000;
 export const INSTAGRAM_LIMIT = 2200;
 
-export const COLUMN_COLORS = ["#2f7be5", "#feb800", "#1f9d55", "#d0342c", "#8b5cf6", "#ec4899", "#0ea5e9", "#8e8e96"];
+export const COLUMN_COLORS = [
+  "#2f7be5",
+  "#feb800",
+  "#1f9d55",
+  "#d0342c",
+  "#8b5cf6",
+  "#ec4899",
+  "#0ea5e9",
+  "#8e8e96",
+];
 
 const uuid = z.string().uuid();
 const optUuid = z
@@ -145,9 +154,18 @@ export interface TaskFilters {
   assignee: string; // "" | userId | "none"
   type: string; // "" | "post" | "demanda"
   week: string; // "" | segunda-feira da semana (AAAA-MM-DD)
+  done: string; // "" | "ocultar" (esconde as concluídas)
 }
 
-export const EMPTY_FILTERS: TaskFilters = { q: "", client: "", priority: "", assignee: "", type: "", week: "" };
+export const EMPTY_FILTERS: TaskFilters = {
+  q: "",
+  client: "",
+  priority: "",
+  assignee: "",
+  type: "",
+  week: "",
+  done: "",
+};
 
 /** Nomes dos filtros no endereço da página (?cliente=...), para continuarem ao recarregar. */
 export const FILTER_PARAMS: Record<keyof TaskFilters | "sort", string> = {
@@ -157,12 +175,16 @@ export const FILTER_PARAMS: Record<keyof TaskFilters | "sort", string> = {
   assignee: "responsavel",
   type: "tipo",
   week: "semana",
+  done: "concluidas",
   sort: "ordem",
 };
 const SORTS: TaskSort[] = ["quadro", "cliente", "titulo", "prazo"];
 
 /** Lê filtros e ordenação do endereço; valores desconhecidos viram o padrão. */
-export function readFilters(params: { get: (k: string) => string | null }): { filters: TaskFilters; sort: TaskSort } {
+export function readFilters(params: { get: (k: string) => string | null }): {
+  filters: TaskFilters;
+  sort: TaskSort;
+} {
   const get = (k: keyof TaskFilters) => (params.get(FILTER_PARAMS[k]) ?? "").slice(0, 120);
   const sort = params.get(FILTER_PARAMS.sort) as TaskSort | null;
   return {
@@ -173,6 +195,7 @@ export function readFilters(params: { get: (k: string) => string | null }): { fi
       assignee: get("assignee"),
       type: get("type"),
       week: /^\d{4}-\d{2}-\d{2}$/.test(get("week")) ? weekStart(get("week")) : "",
+      done: get("done") === "ocultar" ? "ocultar" : "",
     },
     sort: sort && SORTS.includes(sort) ? sort : "quadro",
   };
@@ -191,7 +214,10 @@ export function writeFilters(url: URL, filters: TaskFilters, sort: TaskSort): UR
 
 export type TaskSort = "quadro" | "cliente" | "titulo" | "prazo";
 
-export interface TaskLike extends Pick<TaskRow, "id" | "title" | "client_id" | "priority" | "type" | "due_date" | "position" | "completed_at"> {
+export interface TaskLike extends Pick<
+  TaskRow,
+  "id" | "title" | "client_id" | "priority" | "type" | "due_date" | "position" | "completed_at"
+> {
   start_date?: string | null;
   publish_at?: string | null;
   assignees: string[];
@@ -205,9 +231,11 @@ export function filterTasks<T extends TaskLike>(tasks: T[], f: TaskFilters): T[]
       (!q || t.title.toLowerCase().includes(q)) &&
       (!f.client || (f.client === "none" ? !t.client_id : t.client_id === f.client)) &&
       (!f.priority || (f.priority === "none" ? !t.priority : t.priority === f.priority)) &&
-      (!f.assignee || (f.assignee === "none" ? t.assignees.length === 0 : t.assignees.includes(f.assignee))) &&
+      (!f.assignee ||
+        (f.assignee === "none" ? t.assignees.length === 0 : t.assignees.includes(f.assignee))) &&
       (!f.type || t.type === f.type) &&
-      (!f.week || inWeek(t, f.week)),
+      (!f.week || inWeek(t, f.week)) &&
+      (f.done !== "ocultar" || !t.completed_at),
   );
 }
 
@@ -251,11 +279,16 @@ export function sortTasks<T extends TaskLike>(tasks: T[], sort: TaskSort): T[] {
   const list = [...tasks];
   switch (sort) {
     case "cliente":
-      return list.sort((a, b) => (a.clientName ?? "~").localeCompare(b.clientName ?? "~", "pt-BR") || a.position - b.position);
+      return list.sort(
+        (a, b) =>
+          (a.clientName ?? "~").localeCompare(b.clientName ?? "~", "pt-BR") || a.position - b.position,
+      );
     case "titulo":
       return list.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
     case "prazo":
-      return list.sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.position - b.position);
+      return list.sort(
+        (a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.position - b.position,
+      );
     default:
       return list.sort((a, b) => a.position - b.position);
   }
@@ -270,11 +303,39 @@ export function isOverdue(t: Pick<TaskRow, "due_date" | "completed_at">, today =
  * Padrões de demanda nova: começa no dia em que foi criada (ou no prazo, se o prazo já passou)
  * e, sem responsável escolhido, quem criou fica como responsável.
  */
-export function newTaskDefaults<T extends { start_date: string | null; due_date: string | null; assignees: string[] }>(
-  input: T,
-  creatorId: string,
-  day: string,
-): T {
+export function newTaskDefaults<
+  T extends { start_date: string | null; due_date: string | null; assignees: string[] },
+>(input: T, creatorId: string, day: string): T {
   const start = input.start_date || (input.due_date && input.due_date < day ? input.due_date : day);
   return { ...input, start_date: start, assignees: input.assignees.length ? input.assignees : [creatorId] };
+}
+
+// ---------- O que aparece em cada demanda (calendário) ----------
+export interface TaskDisplay {
+  client: boolean;
+  label: boolean;
+  status: boolean;
+  done: boolean;
+}
+export const DEFAULT_DISPLAY: TaskDisplay = { client: true, label: false, status: false, done: true };
+export const DISPLAY_OPTIONS: { key: keyof TaskDisplay; label: string }[] = [
+  { key: "client", label: "Cliente" },
+  { key: "label", label: "Etiqueta" },
+  { key: "status", label: "Status (coluna)" },
+  { key: "done", label: "Marca de concluída" },
+];
+
+/** Lê a preferência salva, ignorando o que estiver fora do formato. */
+export function readDisplay(raw: string | null): TaskDisplay {
+  try {
+    const v = JSON.parse(raw ?? "") as Partial<Record<keyof TaskDisplay, unknown>>;
+    return {
+      client: typeof v.client === "boolean" ? v.client : DEFAULT_DISPLAY.client,
+      label: typeof v.label === "boolean" ? v.label : DEFAULT_DISPLAY.label,
+      status: typeof v.status === "boolean" ? v.status : DEFAULT_DISPLAY.status,
+      done: typeof v.done === "boolean" ? v.done : DEFAULT_DISPLAY.done,
+    };
+  } catch {
+    return DEFAULT_DISPLAY;
+  }
 }

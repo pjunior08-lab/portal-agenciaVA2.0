@@ -126,6 +126,16 @@ test.describe("logado: novidades", () => {
     await expect(page.getByRole("dialog")).toContainText("etiquetas");
   });
 
+  test("demandas: calendário com 'Exibir' e filtro de concluídas", async ({ page }) => {
+    await login(page);
+    await page.goto("/demandas?visao=calendario");
+    await page.getByRole("button", { name: "Exibir" }).click();
+    await expect(page.getByRole("menuitemcheckbox", { name: "Etiqueta" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("checkbox", { name: "Ocultar concluídas" }).check();
+    await expect(page).toHaveURL(/concluidas=ocultar/);
+  });
+
   test("demandas: filtro de semana fica no endereço e navega", async ({ page }) => {
     await login(page);
     await page.goto("/demandas?visao=lista&semana=2026-12-16");

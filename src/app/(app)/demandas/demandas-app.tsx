@@ -8,6 +8,7 @@ import {
   Archive,
   ArrowUpDown,
   CalendarDays,
+  Eye,
   GanttChart,
   KanbanSquare,
   List,
@@ -27,8 +28,10 @@ import {
   FilterMenu,
   Input,
   Menu,
+  MenuCheckboxItem,
   MenuContent,
   MenuItem,
+  MenuLabel,
   MenuTrigger,
   Modal,
   SegmentedControl,
@@ -36,8 +39,12 @@ import {
 import { cn } from "@/lib/utils";
 import { createBoard, deleteBoard, updateBoard } from "@/features/demandas/actions";
 import {
+  DEFAULT_DISPLAY,
+  DISPLAY_OPTIONS,
   EMPTY_FILTERS,
   PRIORITIES,
+  readDisplay,
+  type TaskDisplay,
   filterTasks,
   readFilters,
   sortTasks,
@@ -66,6 +73,7 @@ type ViewId = (typeof VIEWS)[number]["id"];
 
 const FILTERS_KEY = "demandas:filtros";
 const FILTERS_OPEN_KEY = "demandas:filtros-abertos";
+const DISPLAY_KEY = "demandas:exibir";
 
 /** Endereço de outro quadro levando junto visão e filtros. */
 function boardQuery(boardId: string, view: string, filters: TaskFilters, sort: TaskSort) {
@@ -133,6 +141,25 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   const [newInColumn, setNewInColumn] = useState<string | null>(null);
   const [boardModal, setBoardModal] = useState<"new" | "rename" | "delete" | "visual" | null>(null);
   const [labelsOpen, setLabelsOpen] = useState(false);
+  // o que aparece em cada demanda no calendário (lembra a escolha neste navegador)
+  const [display, setDisplay] = useState<TaskDisplay>(DEFAULT_DISPLAY);
+  useEffect(() => {
+    try {
+      setDisplay(readDisplay(window.localStorage.getItem(DISPLAY_KEY)));
+    } catch {
+      // sem armazenamento: usa o padrão
+    }
+  }, []);
+  const toggleDisplay = (key: keyof TaskDisplay) =>
+    setDisplay((d) => {
+      const next = { ...d, [key]: !d[key] };
+      try {
+        window.localStorage.setItem(DISPLAY_KEY, JSON.stringify(next));
+      } catch {
+        // ignora
+      }
+      return next;
+    });
   // filtros podem ficar recolhidos (lembra a escolha neste navegador)
   const [filtersOpen, setFiltersOpen] = useState(true);
   useEffect(() => {
@@ -274,12 +301,35 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             </button>
           ))}
         </div>
+        {view === "calendario" && (
+          <Menu>
+            <MenuTrigger className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:text-ink">
+              <Eye className="size-3.5" aria-hidden />
+              Exibir
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MenuLabel>Mostrar em cada demanda</MenuLabel>
+              {DISPLAY_OPTIONS.map((o) => (
+                <MenuCheckboxItem
+                  key={o.key}
+                  checked={display[o.key]}
+                  onCheckedChange={() => toggleDisplay(o.key)}
+                >
+                  {o.label}
+                </MenuCheckboxItem>
+              ))}
+            </MenuContent>
+          </Menu>
+        )}
         <button
           type="button"
           onClick={toggleFilters}
           aria-expanded={filtersOpen}
           aria-controls="filtros-demandas"
-          className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:text-ink"
+          className={cn(
+            view !== "calendario" && "ml-auto",
+            "inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:text-ink",
+          )}
         >
           <SlidersHorizontal className="size-3.5" aria-hidden />
           {filtersOpen ? "Esconder filtros" : "Mostrar filtros"}
@@ -360,6 +410,15 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             { value: "post", label: "Posts" },
           ]}
         />
+        <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full bg-surface px-3 text-xs font-medium select-none hover:bg-surface-2">
+          <input
+            type="checkbox"
+            className="size-3.5 accent-brand"
+            checked={filters.done === "ocultar"}
+            onChange={(e) => setFilters((f) => ({ ...f, done: e.target.checked ? "ocultar" : "" }))}
+          />
+          Ocultar concluídas
+        </label>
         {view !== "quadro" && (
           <FilterMenu
             label="Ordenar"
@@ -400,7 +459,13 @@ export function DemandasApp({ data }: { data: DemandasData }) {
         />
       )}
       {view === "calendario" && (
-        <CalendarView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />
+        <CalendarView
+          tasks={visible}
+          columns={data.columns}
+          labels={data.labels}
+          display={display}
+          onOpen={(t) => setEditing(t)}
+        />
       )}
       {view === "gantt" && <GanttView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />}
 
