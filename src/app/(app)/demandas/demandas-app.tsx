@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Archive,
   ArrowUpDown,
   CalendarDays,
-  ChevronDown,
   GanttChart,
   KanbanSquare,
   List,
@@ -32,7 +33,17 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { createBoard, deleteBoard, updateBoard } from "@/features/demandas/actions";
-import { EMPTY_FILTERS, PRIORITIES, filterTasks, readFilters, sortTasks, writeFilters, FILTER_PARAMS, type TaskFilters, type TaskSort } from "@/features/demandas/schemas";
+import {
+  EMPTY_FILTERS,
+  PRIORITIES,
+  filterTasks,
+  readFilters,
+  sortTasks,
+  writeFilters,
+  FILTER_PARAMS,
+  type TaskFilters,
+  type TaskSort,
+} from "@/features/demandas/schemas";
 import { WeekFilter } from "./week-filter";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { KanbanView } from "./kanban-view";
@@ -62,7 +73,6 @@ function boardQuery(boardId: string, view: string, filters: TaskFilters, sort: T
 }
 
 export function DemandasApp({ data }: { data: DemandasData }) {
-  const router = useRouter();
   const params = useSearchParams();
   const [view, setView] = useState<ViewId>(() => {
     const v = params.get("visao");
@@ -77,7 +87,12 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    if ([...new URLSearchParams(window.location.search).keys()].some((k) => Object.values(FILTER_PARAMS).includes(k))) return;
+    if (
+      [...new URLSearchParams(window.location.search).keys()].some((k) =>
+        Object.values(FILTER_PARAMS).includes(k),
+      )
+    )
+      return;
     try {
       const saved = window.localStorage.getItem(FILTERS_KEY);
       if (!saved) return;
@@ -131,7 +146,11 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   const archived = useMemo(() => data.tasks.filter((t) => t.archived_at), [data.tasks]);
   const visible = useMemo(
     // no Quadro vale sempre a ordem do quadro (para arrastar fazer sentido)
-    () => sortTasks(filterTasks(view === "arquivadas" ? archived : active, filters), view === "quadro" ? "quadro" : sort),
+    () =>
+      sortTasks(
+        filterTasks(view === "arquivadas" ? archived : active, filters),
+        view === "quadro" ? "quadro" : sort,
+      ),
     [active, archived, filters, sort, view],
   );
   const filtering = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
@@ -153,31 +172,47 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             </Button>
           )
         }
-      >
-        <Menu>
-          <MenuTrigger className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-sm font-medium hover:bg-surface-2">
-            {data.board.name}
-            <ChevronDown className="size-3.5 text-muted" aria-hidden />
-          </MenuTrigger>
-          <MenuContent align="start">
-            {data.boards.map((b) => (
-              <MenuItem key={b.id} onSelect={() => router.push(`/demandas?${boardQuery(b.id, view, filters, sort)}`)}>
-                <span className={cn("flex-1", b.id === data.board.id && "font-semibold")}>{b.name}</span>
-              </MenuItem>
-            ))}
-            {data.canEdit && (
-              <MenuItem onSelect={() => setBoardModal("new")}>
-                <Plus /> Novo quadro
-              </MenuItem>
-            )}
-          </MenuContent>
-        </Menu>
+      ></PageHeader>
+
+      {/* Quadros lado a lado: cada quadro é uma aba, e o "+ Novo quadro" fica no fim */}
+      <nav aria-label="Quadros" className="mb-4 flex items-center gap-1 overflow-x-auto border-b border-line">
+        {data.boards.map((b) => {
+          const active = b.id === data.board.id;
+          return (
+            <Link
+              key={b.id}
+              href={`/demandas?${boardQuery(b.id, view, filters, sort)}`}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "-mb-px inline-flex h-10 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium whitespace-nowrap transition-colors",
+                active
+                  ? "border-brand text-ink"
+                  : "border-transparent text-muted hover:border-line-2 hover:text-ink",
+              )}
+            >
+              <KanbanSquare className="size-4" aria-hidden />
+              {b.name}
+            </Link>
+          );
+        })}
+        {data.canEdit && (
+          <button
+            type="button"
+            onClick={() => setBoardModal("new")}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 px-3 text-sm text-muted hover:text-ink"
+          >
+            <Plus className="size-4" aria-hidden /> Novo quadro
+          </button>
+        )}
         {data.canEdit && (
           <Menu>
-            <MenuTrigger className="inline-flex size-8 items-center justify-center rounded-full hover:bg-surface" aria-label="Opções do quadro">
+            <MenuTrigger
+              className="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-surface"
+              aria-label={`Opções do quadro ${data.board.name}`}
+            >
               <MoreHorizontal className="size-4" />
             </MenuTrigger>
-            <MenuContent align="start">
+            <MenuContent align="end">
               <MenuItem onSelect={() => setBoardModal("rename")}>Renomear quadro</MenuItem>
               <MenuItem onSelect={() => setBoardModal("visual")}>
                 <Palette /> Personalizar visual
@@ -190,7 +225,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             </MenuContent>
           </Menu>
         )}
-      </PageHeader>
+      </nav>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label="Visão" className="flex flex-wrap gap-1 rounded-full bg-surface p-1">
@@ -207,7 +242,9 @@ export function DemandasApp({ data }: { data: DemandasData }) {
             >
               <v.icon className="size-3.5" aria-hidden />
               {v.label}
-              {v.id === "arquivadas" && archived.length > 0 && <span className="text-[10px] opacity-70">{archived.length}</span>}
+              {v.id === "arquivadas" && archived.length > 0 && (
+                <span className="text-[10px] opacity-70">{archived.length}</span>
+              )}
             </button>
           ))}
         </div>
@@ -215,7 +252,10 @@ export function DemandasApp({ data }: { data: DemandasData }) {
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-56">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
           <Input
             aria-label="Buscar demanda"
             placeholder="Buscar demanda"
@@ -242,7 +282,11 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           onChange={(v) => setFilters((f) => ({ ...f, priority: v }))}
           options={[
             { value: "", label: "Toda prioridade" },
-            ...PRIORITIES.map((p) => ({ value: p.value, label: p.label, leading: <span className={cn("size-2 rounded-full", p.dot)} /> })),
+            ...PRIORITIES.map((p) => ({
+              value: p.value,
+              label: p.label,
+              leading: <span className={cn("size-2 rounded-full", p.dot)} />,
+            })),
             { value: "none", label: "Sem prioridade" },
           ]}
         />
@@ -306,7 +350,9 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           selection={canSelect ? selection : undefined}
         />
       )}
-      {view === "calendario" && <CalendarView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />}
+      {view === "calendario" && (
+        <CalendarView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />
+      )}
       {view === "gantt" && <GanttView tasks={visible} columns={data.columns} onOpen={(t) => setEditing(t)} />}
 
       {editing && (
@@ -326,7 +372,15 @@ export function DemandasApp({ data }: { data: DemandasData }) {
   );
 }
 
-function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete" | "visual" | null; onClose: () => void; data: DemandasData }) {
+function BoardModals({
+  mode,
+  onClose,
+  data,
+}: {
+  mode: "new" | "rename" | "delete" | "visual" | null;
+  onClose: () => void;
+  data: DemandasData;
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [cardImage, setCardImage] = useState(data.board.card_image);
@@ -339,7 +393,10 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
   };
   if (!mode) return null;
 
-  const run = (fn: () => Promise<{ ok: boolean; error?: string; data?: { id: string } }>, after?: (id?: string) => void) =>
+  const run = (
+    fn: () => Promise<{ ok: boolean; error?: string; data?: { id: string } }>,
+    after?: (id?: string) => void,
+  ) =>
     start(async () => {
       const r = await fn();
       if (!r.ok) return setError(r.error ?? "Não foi possível salvar.");
@@ -365,7 +422,12 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
               variant="danger"
               loading={pending}
               disabled={name.trim() !== data.board.name}
-              onClick={() => run(() => deleteBoard(data.board.id), () => router.replace("/demandas"))}
+              onClick={() =>
+                run(
+                  () => deleteBoard(data.board.id),
+                  () => router.replace("/demandas"),
+                )
+              }
             >
               Excluir para sempre
             </Button>
@@ -375,12 +437,18 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
         <div className="flex flex-col gap-3 text-sm">
           {error && <Alert>{error}</Alert>}
           <p>
-            Apaga <strong>{data.board.name}</strong> com todas as demandas e anexos, inclusive as arquivadas. Não dá para desfazer.
+            Apaga <strong>{data.board.name}</strong> com todas as demandas e anexos, inclusive as arquivadas.
+            Não dá para desfazer.
           </p>
           <label htmlFor="confirm-board" className="text-xs text-muted">
             Digite o nome do quadro para confirmar
           </label>
-          <Input id="confirm-board" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <Input
+            id="confirm-board"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="off"
+          />
         </div>
       </Modal>
     );
@@ -395,7 +463,10 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
         accent="visual"
         size="sm"
         footer={
-          <Button loading={pending} onClick={() => run(() => updateBoard({ boardId: data.board.id, card_image: cardImage }))}>
+          <Button
+            loading={pending}
+            onClick={() => run(() => updateBoard({ boardId: data.board.id, card_image: cardImage }))}
+          >
             Salvar
           </Button>
         }
@@ -427,11 +498,7 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
       accent="quadro"
       size="sm"
       footer={
-        <Button
-          type="submit"
-          form="form-quadro"
-          loading={pending}
-        >
+        <Button type="submit" form="form-quadro" loading={pending}>
           {isNew ? "Criar quadro" : "Salvar"}
         </Button>
       }
@@ -442,7 +509,11 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
         onSubmit={(e) => {
           e.preventDefault();
           const value = name || (isNew ? "" : data.board.name);
-          if (isNew) run(() => createBoard(value), (id) => id && router.push(`/demandas?quadro=${id}`));
+          if (isNew)
+            run(
+              () => createBoard(value),
+              (id) => id && router.push(`/demandas?quadro=${id}`),
+            );
           else run(() => updateBoard({ boardId: data.board.id, name: value }));
         }}
       >
@@ -450,7 +521,12 @@ function BoardModals({ mode, onClose, data }: { mode: "new" | "rename" | "delete
         <label htmlFor="nome-quadro" className="text-xs text-muted">
           Nome do quadro
         </label>
-        <Input id="nome-quadro" defaultValue={isNew ? "" : data.board.name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <Input
+          id="nome-quadro"
+          defaultValue={isNew ? "" : data.board.name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+        />
         {isNew && <p className="text-xs text-muted">Começa com as colunas A fazer, Fazendo e Feito.</p>}
       </form>
     </Modal>

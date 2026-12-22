@@ -102,6 +102,14 @@ test.describe("logado: novidades", () => {
     await expect(page.getByRole("button", { name: /Imprimir ou salvar PDF/ })).toBeVisible();
   });
 
+  test("demandas: quadros aparecem lado a lado como abas", async ({ page }) => {
+    await login(page);
+    await page.goto("/demandas");
+    const tabs = page.getByRole("navigation", { name: "Quadros" });
+    await expect(tabs).toBeVisible();
+    await expect(tabs.locator('a[aria-current="page"]')).toHaveCount(1);
+  });
+
   test("demandas: filtro de semana fica no endereço e navega", async ({ page }) => {
     await login(page);
     await page.goto("/demandas?visao=lista&semana=2026-12-16");
