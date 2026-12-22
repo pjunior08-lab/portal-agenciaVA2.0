@@ -7,10 +7,24 @@ import { today } from "@/lib/dates";
 import { memberCan, requireAdmin, requireMember, type MemberContext } from "@/lib/auth/session";
 import { authErrorMessage } from "@/lib/auth/errors";
 import type { ActionResult } from "@/features/configuracoes/actions";
-import { newTaskDefaults, boardNameSchema, bulkIdsSchema, bulkMoveSchema, columnSchema, labelSchema, linkName, linkSchema, taskSchema } from "./schemas";
+import {
+  newTaskDefaults,
+  boardNameSchema,
+  bulkIdsSchema,
+  bulkMoveSchema,
+  columnSchema,
+  labelSchema,
+  linkName,
+  linkSchema,
+  planDone,
+  taskSchema,
+} from "./schemas";
 
 const uuid = z.string().uuid();
-const NO_PERMISSION: ActionResult<never> = { ok: false, error: "Você não tem permissão para editar demandas." };
+const NO_PERMISSION: ActionResult<never> = {
+  ok: false,
+  error: "Você não tem permissão para editar demandas.",
+};
 
 async function editor(): Promise<MemberContext | null> {
   const ctx = await requireMember();
@@ -56,7 +70,11 @@ export async function updateBoard(input: unknown): Promise<ActionResult> {
   if (!parsed.success) return invalid(parsed.error);
   const { boardId, ...patch } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.from("boards").update(patch).eq("id", boardId).eq("agency_id", ctx.agency.id);
+  const { error } = await supabase
+    .from("boards")
+    .update(patch)
+    .eq("id", boardId)
+    .eq("agency_id", ctx.agency.id);
   if (error) return fail(error);
   refresh();
   return { ok: true };
@@ -75,7 +93,11 @@ export async function deleteBoard(boardId: string): Promise<ActionResult> {
   const paths = (files ?? []).map((f) => f.path).filter((p): p is string => !!p);
   if (paths.length) await supabase.storage.from("demandas").remove(paths);
   // colunas usam "restrict": apaga as demandas antes do quadro
-  const { error: tErr } = await supabase.from("tasks").delete().eq("board_id", boardId).eq("agency_id", ctx.agency.id);
+  const { error: tErr } = await supabase
+    .from("tasks")
+    .delete()
+    .eq("board_id", boardId)
+    .eq("agency_id", ctx.agency.id);
   if (tErr) return fail(tErr);
   const { error } = await supabase.from("boards").delete().eq("id", boardId).eq("agency_id", ctx.agency.id);
   if (error) return fail(error);
@@ -99,7 +121,12 @@ export async function addColumn(boardId: string, input: unknown): Promise<Action
     .maybeSingle();
   const { error } = await supabase
     .from("board_columns")
-    .insert({ ...parsed.data, board_id: boardId, agency_id: ctx.agency.id, position: (last?.position ?? 0) + 1 });
+    .insert({
+      ...parsed.data,
+      board_id: boardId,
+      agency_id: ctx.agency.id,
+      position: (last?.position ?? 0) + 1,
+    });
   if (error) return fail(error);
   refresh();
   return { ok: true };
@@ -111,11 +138,19 @@ export async function updateColumn(columnId: string, input: unknown): Promise<Ac
   const parsed = columnSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
-  const { error } = await supabase.from("board_columns").update(parsed.data).eq("id", columnId).eq("agency_id", ctx.agency.id);
+  const { error } = await supabase
+    .from("board_columns")
+    .update(parsed.data)
+    .eq("id", columnId)
+    .eq("agency_id", ctx.agency.id);
   if (error) return fail(error);
   // recalcula "concluída" das demandas da coluna (o gatilho roda ao mudar column_id)
   if (parsed.data.is_done) {
-    await supabase.from("tasks").update({ completed_at: new Date().toISOString() }).eq("column_id", columnId).is("completed_at", null);
+    await supabase
+      .from("tasks")
+      .update({ completed_at: new Date().toISOString() })
+      .eq("column_id", columnId)
+      .is("completed_at", null);
   } else {
     await supabase.from("tasks").update({ completed_at: null }).eq("column_id", columnId);
   }
@@ -128,12 +163,17 @@ export async function moveColumn(columnId: string, direction: "left" | "right"):
   const ctx = await editor();
   if (!ctx || !uuid.safeParse(columnId).success) return NO_PERMISSION;
   const supabase = await createClient();
-  const { data: col } = await supabase.from("board_columns").select("id, board_id, position").eq("id", columnId).single();
+  const { data: col } = await supabase
+    .from("board_columns")
+    .select("id, board_id, position")
+    .eq("id", columnId)
+    .single();
   if (!col) return { ok: false, error: "Coluna não encontrada." };
   const q = supabase.from("board_columns").select("id, position").eq("board_id", col.board_id);
-  const { data: neighbor } = await (direction === "left"
-    ? q.lt("position", col.position).order("position", { ascending: false })
-    : q.gt("position", col.position).order("position", { ascending: true })
+  const { data: neighbor } = await (
+    direction === "left"
+      ? q.lt("position", col.position).order("position", { ascending: false })
+      : q.gt("position", col.position).order("position", { ascending: true })
   )
     .limit(1)
     .maybeSingle();
@@ -149,9 +189,20 @@ export async function deleteColumn(columnId: string): Promise<ActionResult> {
   const ctx = await editor();
   if (!ctx || !uuid.safeParse(columnId).success) return NO_PERMISSION;
   const supabase = await createClient();
-  const { count } = await supabase.from("tasks").select("id", { count: "exact", head: true }).eq("column_id", columnId);
-  if (count) return { ok: false, error: `Esta coluna tem ${count} demanda(s), inclusive arquivadas. Mova-as antes de excluir.` };
-  const { error } = await supabase.from("board_columns").delete().eq("id", columnId).eq("agency_id", ctx.agency.id);
+  const { count } = await supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("column_id", columnId);
+  if (count)
+    return {
+      ok: false,
+      error: `Esta coluna tem ${count} demanda(s), inclusive arquivadas. Mova-as antes de excluir.`,
+    };
+  const { error } = await supabase
+    .from("board_columns")
+    .delete()
+    .eq("id", columnId)
+    .eq("agency_id", ctx.agency.id);
   if (error) return fail(error);
   refresh();
   return { ok: true };
@@ -181,7 +232,11 @@ export async function updateLabel(id: string, input: unknown): Promise<ActionRes
   const parsed = labelSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
-  const { error } = await supabase.from("labels").update(parsed.data).eq("id", id).eq("agency_id", ctx.agency.id);
+  const { error } = await supabase
+    .from("labels")
+    .update(parsed.data)
+    .eq("id", id)
+    .eq("agency_id", ctx.agency.id);
   if (error?.code === "23505") return { ok: false, error: "Já existe uma etiqueta com esse nome." };
   if (error) return fail(error);
   refresh();
@@ -200,7 +255,10 @@ export async function deleteLabel(id: string): Promise<ActionResult> {
 }
 
 // ---------- Demandas ----------
-export async function createTask(boardId: string, input: unknown): Promise<ActionResult<{ id: string; agencyId: string }>> {
+export async function createTask(
+  boardId: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string; agencyId: string }>> {
   const ctx = await editor();
   if (!ctx || !uuid.safeParse(boardId).success) return NO_PERMISSION;
   const parsed = taskSchema.safeParse(input);
@@ -216,7 +274,13 @@ export async function createTask(boardId: string, input: unknown): Promise<Actio
     .maybeSingle();
   const { data, error } = await supabase
     .from("tasks")
-    .insert({ ...fields, board_id: boardId, agency_id: ctx.agency.id, created_by: ctx.userId, position: (last?.position ?? 0) + 1000 })
+    .insert({
+      ...fields,
+      board_id: boardId,
+      agency_id: ctx.agency.id,
+      created_by: ctx.userId,
+      position: (last?.position ?? 0) + 1000,
+    })
     .select("id")
     .single();
   if (error || !data) return fail(error);
@@ -248,7 +312,8 @@ export async function updateTask(taskId: string, input: unknown): Promise<Action
     const want = new Set(assignees);
     const add = assignees.filter((u) => !now.has(u));
     const remove = [...now].filter((u) => !want.has(u));
-    if (remove.length) await supabase.from("task_assignees").delete().eq("task_id", taskId).in("user_id", remove);
+    if (remove.length)
+      await supabase.from("task_assignees").delete().eq("task_id", taskId).in("user_id", remove);
     if (add.length) {
       const { error: aErr } = await supabase
         .from("task_assignees")
@@ -279,6 +344,46 @@ export async function moveTask(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** Caixinha de "concluída" (calendário): marca ou desmarca, movendo de coluna quando o quadro tem uma de concluídas. */
+export async function setTaskDone(taskId: string, done: boolean): Promise<ActionResult> {
+  await requireMember();
+  if (!uuid.safeParse(taskId).success || typeof done !== "boolean") return NO_PERMISSION;
+  const supabase = await createClient();
+  const { data: task, error: tErr } = await supabase
+    .from("tasks")
+    .select("id, board_id, column_id")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (tErr) return fail(tErr);
+  if (!task) return NO_PERMISSION;
+  const { data: columns, error: cErr } = await supabase
+    .from("board_columns")
+    .select("id, position, is_done")
+    .eq("board_id", task.board_id);
+  if (cErr) return fail(cErr);
+  const plan = planDone(columns ?? [], task.column_id, done);
+  // o gatilho do banco ajusta completed_at quando a coluna muda; a política decide quem pode
+  let patch: { column_id: string; position: number } | { completed_at: string | null };
+  if ("columnId" in plan) {
+    // entra no fim da coluna de destino
+    const { data: last } = await supabase
+      .from("tasks")
+      .select("position")
+      .eq("column_id", plan.columnId)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    patch = { column_id: plan.columnId, position: (last?.position ?? 0) + 1000 };
+  } else {
+    patch = { completed_at: plan.completed ? new Date().toISOString() : null };
+  }
+  const { data, error } = await supabase.from("tasks").update(patch).eq("id", taskId).select("id");
+  if (error) return fail(error);
+  if (!data?.length) return { ok: false, error: "Você não pode alterar esta demanda." };
+  refresh();
+  return { ok: true };
+}
+
 export async function setTaskArchived(taskId: string, archived: boolean): Promise<ActionResult> {
   const ctx = await editor();
   if (!ctx || !uuid.safeParse(taskId).success) return NO_PERMISSION;
@@ -294,7 +399,10 @@ export async function setTaskArchived(taskId: string, archived: boolean): Promis
 }
 
 /** Arquiva ou restaura várias demandas de uma vez (seleção na lista ou no quadro). */
-export async function setTasksArchived(input: unknown, archived: boolean): Promise<ActionResult<{ count: number }>> {
+export async function setTasksArchived(
+  input: unknown,
+  archived: boolean,
+): Promise<ActionResult<{ count: number }>> {
   const ctx = await editor();
   if (!ctx) return NO_PERMISSION;
   const parsed = bulkIdsSchema.safeParse(input);
@@ -328,15 +436,29 @@ export async function moveTasks(input: unknown): Promise<ActionResult<{ count: n
     .maybeSingle();
   if (!col) return { ok: false, error: "Essa coluna não existe mais. Recarregue a página." };
   const [{ data: tasks, error: tErr }, { data: last }] = await Promise.all([
-    supabase.from("tasks").select("id, position").in("id", ids).eq("agency_id", ctx.agency.id).order("position"),
-    supabase.from("tasks").select("position").eq("column_id", columnId).order("position", { ascending: false }).limit(1).maybeSingle(),
+    supabase
+      .from("tasks")
+      .select("id, position")
+      .in("id", ids)
+      .eq("agency_id", ctx.agency.id)
+      .order("position"),
+    supabase
+      .from("tasks")
+      .select("position")
+      .eq("column_id", columnId)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (tErr) return fail(tErr);
   if (!tasks?.length) return { ok: false, error: "Nenhuma demanda encontrada." };
   const base = last?.position ?? 0;
   const results = await Promise.all(
     tasks.map((t, i) =>
-      supabase.from("tasks").update({ board_id: boardId, column_id: columnId, position: base + (i + 1) * 1000 }).eq("id", t.id),
+      supabase
+        .from("tasks")
+        .update({ board_id: boardId, column_id: columnId, position: base + (i + 1) * 1000 })
+        .eq("id", t.id),
     ),
   );
   const failed = results.find((r) => r.error);
@@ -349,7 +471,11 @@ export async function deleteTask(taskId: string): Promise<ActionResult> {
   const ctx = await editor();
   if (!ctx || !uuid.safeParse(taskId).success) return NO_PERMISSION;
   const supabase = await createClient();
-  const { data: files } = await supabase.from("task_attachments").select("path").eq("task_id", taskId).not("path", "is", null);
+  const { data: files } = await supabase
+    .from("task_attachments")
+    .select("path")
+    .eq("task_id", taskId)
+    .not("path", "is", null);
   const paths = (files ?? []).map((f) => f.path).filter((p): p is string => !!p);
   if (paths.length) await supabase.storage.from("demandas").remove(paths);
   const { error } = await supabase.from("tasks").delete().eq("id", taskId).eq("agency_id", ctx.agency.id);

@@ -14,7 +14,11 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const brDate = (iso: string) => iso.split("-").reverse().join("/");
 
-export function notifyMessage(p: { name: string }, task: { title: string; due_date: string | null }, url: string) {
+export function notifyMessage(
+  p: { name: string },
+  task: { title: string; due_date: string | null },
+  url: string,
+) {
   const due = task.due_date ? ` (prazo: ${brDate(task.due_date)})` : "";
   return `Olá, ${firstName(p.name)}! Você é responsável pela demanda "${task.title}"${due}. Abra no portal: ${url}`;
 }

@@ -31,7 +31,12 @@ export function NewBoardFirst() {
         >
           {error && <Alert>{error}</Alert>}
           <div className="flex gap-2">
-            <Input aria-label="Nome do quadro" value={name} onChange={(e) => setName(e.target.value)} className="w-56" />
+            <Input
+              aria-label="Nome do quadro"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-56"
+            />
             <Button type="submit" loading={pending}>
               Criar quadro
             </Button>

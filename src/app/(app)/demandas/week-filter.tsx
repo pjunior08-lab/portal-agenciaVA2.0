@@ -21,7 +21,13 @@ export function WeekFilter({ value, onChange }: { value: string; onChange: (week
     );
   }
   const name =
-    value === current ? "Esta semana" : value === shiftWeek(current, 1) ? "Próxima semana" : value === shiftWeek(current, -1) ? "Semana passada" : null;
+    value === current
+      ? "Esta semana"
+      : value === shiftWeek(current, 1)
+        ? "Próxima semana"
+        : value === shiftWeek(current, -1)
+          ? "Semana passada"
+          : null;
   const arrow = "inline-flex size-7 items-center justify-center rounded-full hover:bg-surface-2";
   return (
     <div
@@ -29,7 +35,12 @@ export function WeekFilter({ value, onChange }: { value: string; onChange: (week
       aria-label="Filtro por semana"
       className="inline-flex h-8 items-center gap-0.5 rounded-full bg-brand-soft px-1 text-xs font-medium"
     >
-      <button type="button" className={arrow} aria-label="Semana anterior" onClick={() => onChange(shiftWeek(value, -1))}>
+      <button
+        type="button"
+        className={arrow}
+        aria-label="Semana anterior"
+        onClick={() => onChange(shiftWeek(value, -1))}
+      >
         <ChevronLeft className="size-3.5" />
       </button>
       <button
@@ -42,10 +53,20 @@ export function WeekFilter({ value, onChange }: { value: string; onChange: (week
         {name && <span>{name} ·</span>}
         <span>{weekLabel(value)}</span>
       </button>
-      <button type="button" className={arrow} aria-label="Próxima semana" onClick={() => onChange(shiftWeek(value, 1))}>
+      <button
+        type="button"
+        className={arrow}
+        aria-label="Próxima semana"
+        onClick={() => onChange(shiftWeek(value, 1))}
+      >
         <ChevronRight className="size-3.5" />
       </button>
-      <button type="button" className={arrow} aria-label="Tirar filtro de semana" onClick={() => onChange("")}>
+      <button
+        type="button"
+        className={arrow}
+        aria-label="Tirar filtro de semana"
+        onClick={() => onChange("")}
+      >
         <X className="size-3.5" />
       </button>
     </div>

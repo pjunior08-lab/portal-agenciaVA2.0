@@ -322,7 +322,7 @@ export const DISPLAY_OPTIONS: { key: keyof TaskDisplay; label: string }[] = [
   { key: "client", label: "Cliente" },
   { key: "label", label: "Etiqueta" },
   { key: "status", label: "Status (coluna)" },
-  { key: "done", label: "Marca de concluída" },
+  { key: "done", label: "Caixinha de concluída" },
 ];
 
 /** Lê a preferência salva, ignorando o que estiver fora do formato. */
@@ -338,4 +338,32 @@ export function readDisplay(raw: string | null): TaskDisplay {
   } catch {
     return DEFAULT_DISPLAY;
   }
+}
+
+// ---------- Marcar como concluída ----------
+
+export type DonePlan = { columnId: string } | { completed: boolean };
+
+/**
+ * Decide como marcar/desmarcar uma demanda como concluída sem quebrar o quadro:
+ * - marcar: vai para a coluna de concluídas do quadro (se existir); senão só marca a data;
+ * - desmarcar: se estava na coluna de concluídas, volta para a primeira coluna em aberto; senão só limpa a data.
+ */
+export function planDone(
+  columns: { id: string; position: number; is_done: boolean }[],
+  currentColumnId: string,
+  done: boolean,
+): DonePlan {
+  const sorted = [...columns].sort((a, b) => a.position - b.position);
+  const current = sorted.find((c) => c.id === currentColumnId);
+  if (done) {
+    if (current?.is_done) return { completed: true };
+    const doneCol = sorted.find((c) => c.is_done);
+    return doneCol ? { columnId: doneCol.id } : { completed: true };
+  }
+  if (current?.is_done) {
+    const open = sorted.find((c) => !c.is_done);
+    if (open) return { columnId: open.id };
+  }
+  return { completed: false };
 }

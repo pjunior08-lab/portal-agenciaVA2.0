@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DISPLAY, EMPTY_FILTERS, filterTasks, readDisplay, readFilters } from "./schemas";
 
-const base = { title: "x", client_id: null, priority: null, type: "demanda" as const, due_date: null, position: 0, assignees: [] };
+const base = {
+  title: "x",
+  client_id: null,
+  priority: null,
+  type: "demanda" as const,
+  due_date: null,
+  position: 0,
+  assignees: [],
+};
 
 describe("demandas: ocultar concluídas", () => {
   const tasks = [
@@ -36,5 +44,29 @@ describe("demandas: o que aparece em cada demanda", () => {
       status: DEFAULT_DISPLAY.status,
       done: DEFAULT_DISPLAY.done,
     });
+  });
+});
+
+import { planDone } from "./schemas";
+
+describe("demandas: caixinha de concluída", () => {
+  const cols = [
+    { id: "afazer", position: 1, is_done: false },
+    { id: "feito", position: 3, is_done: true },
+    { id: "fazendo", position: 2, is_done: false },
+  ];
+
+  it("marcar leva para a coluna de concluídas", () => {
+    expect(planDone(cols, "afazer", true)).toEqual({ columnId: "feito" });
+  });
+
+  it("desmarcar quem está em concluídas volta para a primeira coluna em aberto", () => {
+    expect(planDone(cols, "feito", false)).toEqual({ columnId: "afazer" });
+  });
+
+  it("quadro sem coluna de concluídas só marca/limpa a data", () => {
+    const open = cols.filter((c) => !c.is_done);
+    expect(planDone(open, "afazer", true)).toEqual({ completed: true });
+    expect(planDone(open, "afazer", false)).toEqual({ completed: false });
   });
 });

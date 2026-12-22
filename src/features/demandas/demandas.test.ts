@@ -63,7 +63,9 @@ describe("taskSchema", () => {
     if (r.success) expect(r.data.priority).toBe(null);
   });
   it("recusa início depois do prazo", () => {
-    expect(taskSchema.safeParse({ ...base, start_date: "2026-11-10", due_date: "2026-11-01" }).success).toBe(false);
+    expect(taskSchema.safeParse({ ...base, start_date: "2026-11-10", due_date: "2026-11-01" }).success).toBe(
+      false,
+    );
   });
   it("recusa legenda acima de 5000 caracteres", () => {
     expect(taskSchema.safeParse({ ...base, caption: "a".repeat(5001) }).success).toBe(false);
@@ -82,7 +84,14 @@ describe("ordem e filtros", () => {
   });
   it("filtra por cliente, prioridade, responsável, tipo e texto", () => {
     const list = [
-      t({ id: "1", title: "Post Aurora", client_id: "c1", priority: "alta", assignees: ["u1"], type: "post" }),
+      t({
+        id: "1",
+        title: "Post Aurora",
+        client_id: "c1",
+        priority: "alta",
+        assignees: ["u1"],
+        type: "post",
+      }),
       t({ id: "2", title: "Relatório", client_id: null, priority: null, assignees: [] }),
     ];
     expect(filterTasks(list, { ...EMPTY_FILTERS, client: "c1" }).map((x) => x.id)).toEqual(["1"]);
@@ -93,7 +102,11 @@ describe("ordem e filtros", () => {
     expect(filterTasks(list, { ...EMPTY_FILTERS, q: "relat" }).map((x) => x.id)).toEqual(["2"]);
   });
   it("ordena por prazo com sem-prazo no fim", () => {
-    const list = [t({ id: "a", due_date: null }), t({ id: "b", due_date: "2026-11-10" }), t({ id: "c", due_date: "2026-11-01" })];
+    const list = [
+      t({ id: "a", due_date: null }),
+      t({ id: "b", due_date: "2026-11-10" }),
+      t({ id: "c", due_date: "2026-11-01" }),
+    ];
     expect(sortTasks(list, "prazo").map((x) => x.id)).toEqual(["c", "b", "a"]);
   });
   it("atrasada só se não concluída", () => {
@@ -112,7 +125,8 @@ describe("cores das etiquetas", () => {
     const { LABEL_COLORS, labelSchema } = await import("./schemas");
     expect(LABEL_COLORS.length).toBeGreaterThanOrEqual(10);
     expect(new Set(LABEL_COLORS.map((c) => c.value)).size).toBe(LABEL_COLORS.length);
-    for (const c of LABEL_COLORS) expect(labelSchema.safeParse({ name: "Casa Augusto", color: c.value }).success).toBe(true);
+    for (const c of LABEL_COLORS)
+      expect(labelSchema.safeParse({ name: "Casa Augusto", color: c.value }).success).toBe(true);
   });
   it("recusa cor fora do formato e nome vazio", async () => {
     const { labelSchema } = await import("./schemas");
@@ -166,11 +180,16 @@ describe("demanda nova", () => {
   });
   it("respeita o que foi escolhido e não começa depois do prazo", async () => {
     const { newTaskDefaults } = await import("./schemas");
-    expect(newTaskDefaults({ start_date: "2026-12-10", due_date: null, assignees: ["outra"] }, "eu", "2026-12-04")).toEqual({
+    expect(
+      newTaskDefaults({ start_date: "2026-12-10", due_date: null, assignees: ["outra"] }, "eu", "2026-12-04"),
+    ).toEqual({
       start_date: "2026-12-10",
       due_date: null,
       assignees: ["outra"],
     });
-    expect(newTaskDefaults({ start_date: null, due_date: "2026-12-01", assignees: [] }, "eu", "2026-12-04").start_date).toBe("2026-12-01");
+    expect(
+      newTaskDefaults({ start_date: null, due_date: "2026-12-01", assignees: [] }, "eu", "2026-12-04")
+        .start_date,
+    ).toBe("2026-12-01");
   });
 });

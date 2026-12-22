@@ -42,7 +42,10 @@ export function useSelection(): Selection {
     [],
   );
   const clear = useCallback(() => setIds(new Set()), []);
-  return useMemo(() => ({ ids, has: (id: string) => ids.has(id), toggle, setMany, clear }), [ids, toggle, setMany, clear]);
+  return useMemo(
+    () => ({ ids, has: (id: string) => ids.has(id), toggle, setMany, clear }),
+    [ids, toggle, setMany, clear],
+  );
 }
 
 /** Caixinha de seleção redonda usada nos cards e na lista. */
@@ -73,17 +76,31 @@ export function SelectBox({
       onPointerDown={(e) => e.stopPropagation()}
       className={cn(
         "inline-flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
-        checked || indeterminate ? "border-brand bg-brand text-brand-ink" : "border-line-2 bg-surface hover:border-muted",
+        checked || indeterminate
+          ? "border-brand bg-brand text-brand-ink"
+          : "border-line-2 bg-surface hover:border-muted",
         className,
       )}
     >
-      {indeterminate ? <Minus className="size-3.5" aria-hidden /> : checked && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
+      {indeterminate ? (
+        <Minus className="size-3.5" aria-hidden />
+      ) : (
+        checked && <Check className="size-3.5" strokeWidth={3} aria-hidden />
+      )}
     </button>
   );
 }
 
 /** Barra fixa embaixo da tela com as ações para as demandas selecionadas. */
-export function BulkBar({ selection, archived, data }: { selection: Selection; archived: boolean; data: DemandasData }) {
+export function BulkBar({
+  selection,
+  archived,
+  data,
+}: {
+  selection: Selection;
+  archived: boolean;
+  data: DemandasData;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -124,7 +141,13 @@ export function BulkBar({ selection, archived, data }: { selection: Selection; a
           <Archive /> Arquivar
         </Button>
       )}
-      <Button size="sm" variant="ghost" className="text-panel-ink hover:bg-panel-2" onClick={selection.clear} disabled={pending}>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-panel-ink hover:bg-panel-2"
+        onClick={selection.clear}
+        disabled={pending}
+      >
         <X /> Limpar
       </Button>
       {moving && <MoveModal selection={selection} data={data} onClose={() => setMoving(false)} />}
@@ -133,10 +156,19 @@ export function BulkBar({ selection, archived, data }: { selection: Selection; a
 }
 
 /** Escolhe quadro e coluna de destino para as demandas selecionadas. */
-function MoveModal({ selection, data, onClose }: { selection: Selection; data: DemandasData; onClose: () => void }) {
+function MoveModal({
+  selection,
+  data,
+  onClose,
+}: {
+  selection: Selection;
+  data: DemandasData;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [boardId, setBoardId] = useState(data.board.id);
-  const columnsOf = (b: string) => data.allColumns.filter((c) => c.board_id === b).sort((a, z) => a.position - z.position);
+  const columnsOf = (b: string) =>
+    data.allColumns.filter((c) => c.board_id === b).sort((a, z) => a.position - z.position);
   const [columnId, setColumnId] = useState(columnsOf(data.board.id)[0]?.id ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -190,8 +222,17 @@ function MoveModal({ selection, data, onClose }: { selection: Selection; data: D
             ))}
           </Select>
         </Field>
-        <Field label="Coluna" htmlFor="move-column" error={columns.length ? undefined : "Esse quadro ainda não tem colunas."}>
-          <Select id="move-column" value={columnId} onChange={(e) => setColumnId(e.target.value)} disabled={!columns.length}>
+        <Field
+          label="Coluna"
+          htmlFor="move-column"
+          error={columns.length ? undefined : "Esse quadro ainda não tem colunas."}
+        >
+          <Select
+            id="move-column"
+            value={columnId}
+            onChange={(e) => setColumnId(e.target.value)}
+            disabled={!columns.length}
+          >
             {columns.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -199,7 +240,9 @@ function MoveModal({ selection, data, onClose }: { selection: Selection; data: D
             ))}
           </Select>
         </Field>
-        <p className="text-xs text-muted">As demandas vão para o fim da coluna escolhida, na mesma ordem em que estão.</p>
+        <p className="text-xs text-muted">
+          As demandas vão para o fim da coluna escolhida, na mesma ordem em que estão.
+        </p>
       </div>
     </Modal>
   );

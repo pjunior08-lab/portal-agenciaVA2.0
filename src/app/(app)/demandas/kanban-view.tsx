@@ -15,10 +15,35 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowLeft, ArrowRight, CheckCircle2, CheckSquare, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { Alert, Button, Field, Input, Menu, MenuContent, MenuItem, MenuTrigger, Modal, Switch } from "@/components/ui";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  CheckSquare,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import {
+  Alert,
+  Button,
+  Field,
+  Input,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Modal,
+  Switch,
+} from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { addColumn, deleteColumn, moveColumn, moveTask, updateColumn } from "@/features/demandas/actions";
 import { COLUMN_COLORS, positionBetween } from "@/features/demandas/schemas";
@@ -67,7 +92,8 @@ export function KanbanView({
 
   // arrastar funciona também com filtros: a posição é calculada entre os cards visíveis
   const canMove = (t: TaskView) => data.canEdit || t.assignees.includes(data.userId);
-  const laneOf = (id: string) => (lanes[id] ? id : Object.keys(lanes).find((k) => lanes[k].some((t) => t.id === id)));
+  const laneOf = (id: string) =>
+    lanes[id] ? id : Object.keys(lanes).find((k) => lanes[k].some((t) => t.id === id));
 
   function onDragStart(e: DragStartEvent) {
     setDragging(tasks.find((t) => t.id === e.active.id) ?? null);
@@ -105,7 +131,9 @@ export function KanbanView({
     const original = tasks.find((t) => t.id === id);
     if (!original) return;
     // nada mudou: mesma coluna e mesmo lugar
-    const originalIndex = tasks.filter((t) => t.column_id === original.column_id).findIndex((t) => t.id === id);
+    const originalIndex = tasks
+      .filter((t) => t.column_id === original.column_id)
+      .findIndex((t) => t.id === id);
     if (original.column_id === lane && originalIndex === index) {
       setLanes(toLanes(data.columns, tasks));
       return;
@@ -173,7 +201,13 @@ export function KanbanView({
           )}
         </DragOverlay>
       </DndContext>
-      {columnModal && <ColumnModal boardId={data.board.id} column={columnModal === "new" ? null : columnModal} onClose={() => setColumnModal(null)} />}
+      {columnModal && (
+        <ColumnModal
+          boardId={data.board.id}
+          column={columnModal === "new" ? null : columnModal}
+          onClose={() => setColumnModal(null)}
+        />
+      )}
     </div>
   );
 }
@@ -218,29 +252,50 @@ function Lane({
   return (
     <section
       aria-label={`Coluna ${column.name}`}
-      className={cn("flex w-72 shrink-0 flex-col gap-2 rounded-2xl bg-surface-2/70 p-2", isOver && "ring-2 ring-brand")}
+      className={cn(
+        "flex w-72 shrink-0 flex-col gap-2 rounded-2xl bg-surface-2/70 p-2",
+        isOver && "ring-2 ring-brand",
+      )}
       style={{ background: `color-mix(in srgb, ${column.color} 9%, var(--surface-2))` }}
     >
       <header className="flex items-center gap-2 px-1.5 pt-1">
         <span className="size-2.5 rounded-full" style={{ background: column.color }} aria-hidden />
         <h2 className="flex-1 truncate text-xs font-semibold">
           {column.name}
-          {column.is_done && <CheckCircle2 className="ml-1 inline size-3 text-success" aria-label="Coluna de concluídas" />}
+          {column.is_done && (
+            <CheckCircle2 className="ml-1 inline size-3 text-success" aria-label="Coluna de concluídas" />
+          )}
         </h2>
         <span className="text-[11px] text-muted">{tasks.length}</span>
         {onNew && (
-          <button type="button" className="inline-flex size-6 items-center justify-center rounded-full hover:bg-surface" aria-label={`Nova demanda em ${column.name}`} onClick={() => onNew(column.id)}>
+          <button
+            type="button"
+            className="inline-flex size-6 items-center justify-center rounded-full hover:bg-surface"
+            aria-label={`Nova demanda em ${column.name}`}
+            onClick={() => onNew(column.id)}
+          >
             <Plus className="size-3.5" />
           </button>
         )}
         {data.canEdit && (
           <Menu>
-            <MenuTrigger className="inline-flex size-6 items-center justify-center rounded-full hover:bg-surface" aria-label={`Opções da coluna ${column.name}`} disabled={pending}>
+            <MenuTrigger
+              className="inline-flex size-6 items-center justify-center rounded-full hover:bg-surface"
+              aria-label={`Opções da coluna ${column.name}`}
+              disabled={pending}
+            >
               <MoreHorizontal className="size-3.5" />
             </MenuTrigger>
             <MenuContent align="end">
               {selection && tasks.length > 0 && (
-                <MenuItem onSelect={() => selection.setMany(tasks.map((t) => t.id), true)}>
+                <MenuItem
+                  onSelect={() =>
+                    selection.setMany(
+                      tasks.map((t) => t.id),
+                      true,
+                    )
+                  }
+                >
                   <CheckSquare /> Selecionar todas da coluna
                 </MenuItem>
               )}
@@ -267,7 +322,9 @@ function Lane({
       <SortableContext id={column.id} items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul ref={setNodeRef} className="flex min-h-16 flex-col gap-2">
           {tasks.length === 0 && (
-            <li className="stripes flex h-16 items-center justify-center rounded-xl text-[11px] text-muted-2">Nenhuma demanda</li>
+            <li className="stripes flex h-16 items-center justify-center rounded-xl text-[11px] text-muted-2">
+              Nenhuma demanda
+            </li>
           )}
           {tasks.map((t) => {
             const label = t.label_id ? labels.get(t.label_id) : null;
@@ -279,7 +336,13 @@ function Lane({
                 onOpen={() => (selection && selection.ids.size > 0 ? selection.toggle(t.id) : onOpen(t))}
                 selection={selection}
               >
-                <TaskCardBody task={t} people={data.people} cardImage={data.board.card_image} labelName={label?.name} labelColor={label?.color} />
+                <TaskCardBody
+                  task={t}
+                  people={data.people}
+                  cardImage={data.board.card_image}
+                  labelName={label?.name}
+                  labelColor={label?.color}
+                />
               </SortableCard>
             );
           })}
@@ -302,14 +365,21 @@ function SortableCard({
   selection?: Selection;
   children: React.ReactNode;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id, disabled });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task.id,
+    disabled,
+  });
   const selected = selection?.has(task.id) ?? false;
   const selecting = (selection?.ids.size ?? 0) > 0;
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("group relative rounded-xl bg-surface p-3 shadow-sm", isDragging && "opacity-40", selected && "ring-2 ring-brand")}
+      className={cn(
+        "group relative rounded-xl bg-surface p-3 shadow-sm",
+        isDragging && "opacity-40",
+        selected && "ring-2 ring-brand",
+      )}
     >
       {selection && (
         <SelectBox
@@ -318,7 +388,8 @@ function SortableCard({
           label={selected ? `Tirar ${task.title} da seleção` : `Selecionar ${task.title}`}
           className={cn(
             "absolute top-2 right-2 z-10 shadow-sm",
-            !selecting && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+            !selecting &&
+              "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
           )}
         />
       )}
@@ -337,7 +408,15 @@ function SortableCard({
   );
 }
 
-function ColumnModal({ boardId, column, onClose }: { boardId: string; column: ColumnRow | null; onClose: () => void }) {
+function ColumnModal({
+  boardId,
+  column,
+  onClose,
+}: {
+  boardId: string;
+  column: ColumnRow | null;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [name, setName] = useState(column?.name ?? "");
   const [color, setColor] = useState(column?.color ?? COLUMN_COLORS[0]);
@@ -385,7 +464,10 @@ function ColumnModal({ boardId, column, onClose }: { boardId: string; column: Co
                 aria-label={`Cor ${c}`}
                 aria-pressed={color === c}
                 onClick={() => setColor(c)}
-                className={cn("size-7 rounded-full border-2", color === c ? "border-ink" : "border-transparent")}
+                className={cn(
+                  "size-7 rounded-full border-2",
+                  color === c ? "border-ink" : "border-transparent",
+                )}
                 style={{ background: c }}
               />
             ))}
@@ -395,7 +477,9 @@ function ColumnModal({ boardId, column, onClose }: { boardId: string; column: Co
           <Switch id="col-done" checked={isDone} onCheckedChange={setIsDone} />
           <label htmlFor="col-done" className="text-sm">
             Coluna de concluídas
-            <span className="block text-xs text-muted">Demandas que chegam aqui contam como feitas e saem das atrasadas.</span>
+            <span className="block text-xs text-muted">
+              Demandas que chegam aqui contam como feitas e saem das atrasadas.
+            </span>
           </label>
         </div>
       </form>

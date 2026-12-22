@@ -464,6 +464,7 @@ export function DemandasApp({ data }: { data: DemandasData }) {
           columns={data.columns}
           labels={data.labels}
           display={display}
+          hideDone={filters.done === "ocultar"}
           onOpen={(t) => setEditing(t)}
         />
       )}

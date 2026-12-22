@@ -64,7 +64,9 @@ export function LabelEditor({
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted">{editing.id ? "Editar etiqueta" : "Nova etiqueta"}</span>
+        <span className="text-xs font-medium text-muted">
+          {editing.id ? "Editar etiqueta" : "Nova etiqueta"}
+        </span>
         <LabelChip name={editing.name || "Etiqueta"} color={editing.color} />
       </div>
       <Input
@@ -120,14 +122,24 @@ export function LabelEditor({
         )}
       </div>
       {confirmDelete && (
-        <p className="text-xs text-muted">A etiqueta sai de todas as demandas que a usam. As demandas não são apagadas.</p>
+        <p className="text-xs text-muted">
+          A etiqueta sai de todas as demandas que a usam. As demandas não são apagadas.
+        </p>
       )}
     </div>
   );
 }
 
 /** Campo de etiqueta da demanda: escolher, criar e editar (nome e cor), como no Trello. */
-export function LabelField({ data, value, onChange }: { data: DemandasData; value: string; onChange: (v: string) => void }) {
+export function LabelField({
+  data,
+  value,
+  onChange,
+}: {
+  data: DemandasData;
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const current = data.labels.find((l) => l.id === value);
 
@@ -157,7 +169,12 @@ export function LabelField({ data, value, onChange }: { data: DemandasData; valu
               aria-hidden
             />
           )}
-          <Select id="t-label" value={value} onChange={(e) => onChange(e.target.value)} className={cn(current && "pl-7")}>
+          <Select
+            id="t-label"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className={cn(current && "pl-7")}
+          >
             <option value="">Sem etiqueta</option>
             {data.labels.map((l) => (
               <option key={l.id} value={l.id}>
@@ -189,7 +206,13 @@ export function LabelField({ data, value, onChange }: { data: DemandasData; valu
           </Button>
         )}
         {data.canEdit && (
-          <Button size="icon" variant="secondary" aria-label="Nova etiqueta" title="Nova etiqueta" onClick={() => setEditing(NEW_LABEL)}>
+          <Button
+            size="icon"
+            variant="secondary"
+            aria-label="Nova etiqueta"
+            title="Nova etiqueta"
+            onClick={() => setEditing(NEW_LABEL)}
+          >
             <Plus />
           </Button>
         )}
@@ -212,7 +235,11 @@ export function LabelsManager({ data, onClose }: { data: DemandasData; onClose: 
         ) : (
           <>
             {data.labels.length === 0 ? (
-              <EmptyState icon={Tag} title="Nenhuma etiqueta ainda" description="Crie etiquetas para separar as demandas por cliente ou assunto." />
+              <EmptyState
+                icon={Tag}
+                title="Nenhuma etiqueta ainda"
+                description="Crie etiquetas para separar as demandas por cliente ou assunto."
+              />
             ) : (
               <ul className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
                 {data.labels.map((l) => {
@@ -227,7 +254,9 @@ export function LabelsManager({ data, onClose }: { data: DemandasData; onClose: 
                       >
                         <LabelChip name={l.name} color={l.color} />
                         <span className="flex-1 text-xs text-muted">
-                          {n === 0 ? "sem demandas neste quadro" : `${n} ${n === 1 ? "demanda" : "demandas"} neste quadro`}
+                          {n === 0
+                            ? "sem demandas neste quadro"
+                            : `${n} ${n === 1 ? "demanda" : "demandas"} neste quadro`}
                         </span>
                         <Pencil className="size-3.5 text-muted" aria-hidden />
                       </button>
@@ -248,7 +277,10 @@ export function LabelsManager({ data, onClose }: { data: DemandasData; onClose: 
 
 function LabelChip({ name, color }: { name: string; color: string }) {
   return (
-    <span className="max-w-40 truncate rounded-full px-2 py-0.5 text-[11px] font-medium text-white" style={{ background: color }}>
+    <span
+      className="max-w-40 truncate rounded-full px-2 py-0.5 text-[11px] font-medium text-white"
+      style={{ background: color }}
+    >
       {name}
     </span>
   );

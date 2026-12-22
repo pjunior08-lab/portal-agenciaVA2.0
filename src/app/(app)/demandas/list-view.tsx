@@ -32,7 +32,10 @@ export function ListView({
   if (!tasks.length) {
     return (
       <Card>
-        <EmptyState icon={Archive} title={archived ? "Nenhuma demanda arquivada" : "Nenhuma demanda encontrada"} />
+        <EmptyState
+          icon={Archive}
+          title={archived ? "Nenhuma demanda arquivada" : "Nenhuma demanda encontrada"}
+        />
       </Card>
     );
   }
@@ -72,7 +75,10 @@ export function ListView({
             return (
               <tr
                 key={t.id}
-                className={cn("border-b border-line last:border-0 hover:bg-surface-2/60", selection?.has(t.id) && "bg-brand-soft hover:bg-brand-soft")}
+                className={cn(
+                  "border-b border-line last:border-0 hover:bg-surface-2/60",
+                  selection?.has(t.id) && "bg-brand-soft hover:bg-brand-soft",
+                )}
               >
                 {selection && (
                   <td className="py-2.5 pl-4">
@@ -84,8 +90,14 @@ export function ListView({
                   </td>
                 )}
                 <td className="px-4 py-2.5">
-                  <button type="button" onClick={() => onOpen(t)} className="text-left font-medium hover:underline">
-                    {t.type === "post" && <ImageIcon className="mr-1 inline size-3.5 text-brand-strong" aria-label="Post" />}
+                  <button
+                    type="button"
+                    onClick={() => onOpen(t)}
+                    className="text-left font-medium hover:underline"
+                  >
+                    {t.type === "post" && (
+                      <ImageIcon className="mr-1 inline size-3.5 text-brand-strong" aria-label="Post" />
+                    )}
                     {t.title}
                   </button>
                 </td>
@@ -110,7 +122,11 @@ export function ListView({
                 </td>
                 <td className={cn("px-3 py-2.5 text-xs tabular-nums", overdue && "font-medium text-danger")}>
                   {t.due_date ? shortDate(t.due_date) : "—"}
-                  {overdue && <Badge tone="danger" className="ml-1.5">Atrasada</Badge>}
+                  {overdue && (
+                    <Badge tone="danger" className="ml-1.5">
+                      Atrasada
+                    </Badge>
+                  )}
                 </td>
                 <td className="px-3 py-2.5">
                   <Avatars ids={t.assignees} people={data.people} />

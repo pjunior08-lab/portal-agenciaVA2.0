@@ -18,7 +18,11 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
 
   // quem não tem o módulo só vê os quadros onde é responsável (o banco filtra)
-  const { data: boards, error } = await supabase.from("boards").select("*").eq("agency_id", ctx.agency.id).order("position");
+  const { data: boards, error } = await supabase
+    .from("boards")
+    .select("*")
+    .eq("agency_id", ctx.agency.id)
+    .order("position");
   if (error) return <ErrorState description="Não foi possível carregar os quadros. Recarregue a página." />;
 
   if (!boards?.length) {
@@ -32,7 +36,11 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
             <EmptyState
               icon={canView ? KanbanSquare : Lock}
               title={canView ? "Nenhum quadro ainda" : "Nenhuma demanda para você"}
-              description={canView ? "Peça a quem edita demandas para criar o primeiro quadro." : "Quando alguém atribuir uma demanda a você, ela aparece aqui."}
+              description={
+                canView
+                  ? "Peça a quem edita demandas para criar o primeiro quadro."
+                  : "Quando alguém atribuir uma demanda a você, ela aparece aqui."
+              }
             />
           )}
         </Card>
@@ -46,14 +54,24 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
   const [columns, allColumns, tasks, labels, clients, members] = await Promise.all([
     supabase.from("board_columns").select("*").eq("board_id", board.id).order("position"),
     // colunas de todos os quadros: usadas para mover demandas selecionadas para outro quadro
-    supabase.from("board_columns").select("id, board_id, name, color, position").eq("agency_id", ctx.agency.id).order("position"),
+    supabase
+      .from("board_columns")
+      .select("id, board_id, name, color, position")
+      .eq("agency_id", ctx.agency.id)
+      .order("position"),
     supabase
       .from("tasks")
-      .select("*, task_assignees(user_id), task_attachments(id, kind, name, url, path, mime_type, size_bytes, created_at)")
+      .select(
+        "*, task_assignees(user_id), task_attachments(id, kind, name, url, path, mime_type, size_bytes, created_at)",
+      )
       .eq("board_id", board.id)
       .order("position"),
     supabase.from("labels").select("*").eq("agency_id", ctx.agency.id).order("name"),
-    supabase.from("clients").select("id, name, cover_color, status").eq("agency_id", ctx.agency.id).order("name"),
+    supabase
+      .from("clients")
+      .select("id, name, cover_color, status")
+      .eq("agency_id", ctx.agency.id)
+      .order("name"),
     supabase
       .from("agency_members")
       .select("user_id, profiles!agency_members_user_id_fkey(full_name, email, phone)")
@@ -104,7 +122,12 @@ export default async function DemandasPage({ searchParams }: { searchParams: Pro
           .map((c) => ({ id: c.id, name: c.name, color: c.cover_color })),
         people: (members.data ?? []).map((m) => {
           const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-          return { id: m.user_id, name: p?.full_name || p?.email || "Sem nome", email: p?.email ?? null, phone: p?.phone ?? null };
+          return {
+            id: m.user_id,
+            name: p?.full_name || p?.email || "Sem nome",
+            email: p?.email ?? null,
+            phone: p?.phone ?? null,
+          };
         }),
         canEdit,
         isAdmin: ctx.role === "admin",

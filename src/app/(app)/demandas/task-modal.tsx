@@ -4,7 +4,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Archive, ArchiveRestore, Clock, Mail, MessageCircle, Send, ExternalLink, FileText, Link2, Paperclip, Trash2, Upload } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Clock,
+  Mail,
+  MessageCircle,
+  Send,
+  ExternalLink,
+  FileText,
+  Link2,
+  Paperclip,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Alert, Button, Field, Input, Modal, SegmentedControl, Select, Textarea } from "@/components/ui";
 import { cn, formatBytes } from "@/lib/utils";
 import { isoToLocalInput, localInputToIso, today } from "@/lib/dates";
@@ -18,7 +31,13 @@ import {
   setTaskArchived,
   updateTask,
 } from "@/features/demandas/actions";
-import { CAPTION_LIMIT, INSTAGRAM_LIMIT, PRIORITIES, taskSchema, type TaskFormValues } from "@/features/demandas/schemas";
+import {
+  CAPTION_LIMIT,
+  INSTAGRAM_LIMIT,
+  PRIORITIES,
+  taskSchema,
+  type TaskFormValues,
+} from "@/features/demandas/schemas";
 import { MAX_FILE_BYTES, safeFileName } from "@/features/clientes/schemas";
 import type { DemandasData, TaskView } from "@/features/demandas/types";
 import { ChecklistPanel } from "@/features/checklist/panel";
@@ -82,19 +101,26 @@ export function TaskModal({
     setValue,
     setError: setFieldError,
     formState: { errors, isDirty },
-  } = useForm<TaskFormValues>({ resolver: zodResolver(taskSchema), defaultValues: toForm(task, defaultColumnId, data.userId) });
+  } = useForm<TaskFormValues>({
+    resolver: zodResolver(taskSchema),
+    defaultValues: toForm(task, defaultColumnId, data.userId),
+  });
   const type = watch("type");
   const caption = watch("caption") ?? "";
   const assignees = watch("assignees") ?? [];
 
   const onSubmit = (values: TaskFormValues) => {
     setError("");
-    const payload = { ...values, publish_at: values.publish_at ? localInputToIso(String(values.publish_at)) : "" };
+    const payload = {
+      ...values,
+      publish_at: values.publish_at ? localInputToIso(String(values.publish_at)) : "",
+    };
     start(async () => {
       const r = task ? await updateTask(task.id, payload) : await createTask(data.board.id, payload);
       if (!r.ok) {
         setError(r.error);
-        for (const [k, v] of Object.entries(r.fieldErrors ?? {})) if (v?.[0]) setFieldError(k as keyof TaskFormValues, { message: v[0] });
+        for (const [k, v] of Object.entries(r.fieldErrors ?? {}))
+          if (v?.[0]) setFieldError(k as keyof TaskFormValues, { message: v[0] });
         return;
       }
       onClose();
@@ -131,7 +157,12 @@ export function TaskModal({
                 {task.archived_at ? "Restaurar" : "Arquivar"}
               </Button>
               {confirmDelete ? (
-                <Button variant="danger" size="sm" loading={pending} onClick={() => act(() => deleteTask(task.id))}>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={pending}
+                  onClick={() => act(() => deleteTask(task.id))}
+                >
                   Confirmar exclusão
                 </Button>
               ) : (
@@ -153,7 +184,12 @@ export function TaskModal({
         </div>
       }
     >
-      <form id="form-demanda" onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-[1fr_260px]" noValidate>
+      <form
+        id="form-demanda"
+        onSubmit={handleSubmit(onSubmit)}
+        className="grid gap-6 lg:grid-cols-[1fr_260px]"
+        noValidate
+      >
         {error && <Alert className="lg:col-span-2">{error}</Alert>}
         {task && (
           <p className="-mt-2 flex items-center gap-1.5 text-xs text-muted lg:col-span-2">
@@ -185,7 +221,11 @@ export function TaskModal({
                 ))}
               </Select>
             </Field>
-            <LabelField data={data} value={watch("label_id") ?? ""} onChange={(v) => setValue("label_id", v, { shouldDirty: true })} />
+            <LabelField
+              data={data}
+              value={watch("label_id") ?? ""}
+              onChange={(v) => setValue("label_id", v, { shouldDirty: true })}
+            />
           </div>
           <Field label="Descrição" htmlFor="t-desc" hint="Briefing, referências, o que precisa ser feito.">
             <Textarea id="t-desc" rows={6} maxLength={20000} {...register("description")} />
@@ -229,7 +269,12 @@ export function TaskModal({
             <Input id="t-due" type="date" {...register("due_date")} />
           </Field>
           {type === "post" && (
-            <Field label="Data da postagem" htmlFor="t-pub" error={errors.publish_at?.message} hint="Horário de Brasília.">
+            <Field
+              label="Data da postagem"
+              htmlFor="t-pub"
+              error={errors.publish_at?.message}
+              hint="Horário de Brasília."
+            >
               <Input id="t-pub" type="datetime-local" {...register("publish_at")} />
             </Field>
           )}
@@ -237,15 +282,22 @@ export function TaskModal({
             <legend className="mb-1.5 text-xs font-medium text-muted">Responsáveis</legend>
             <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">
               {data.people.map((p) => (
-                <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-surface">
+                <label
+                  key={p.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-surface"
+                >
                   <input
                     type="checkbox"
                     className="size-4 accent-[var(--brand)]"
                     checked={assignees.includes(p.id)}
                     onChange={(e) =>
-                      setValue("assignees", e.target.checked ? [...assignees, p.id] : assignees.filter((x) => x !== p.id), {
-                        shouldDirty: true,
-                      })
+                      setValue(
+                        "assignees",
+                        e.target.checked ? [...assignees, p.id] : assignees.filter((x) => x !== p.id),
+                        {
+                          shouldDirty: true,
+                        },
+                      )
                     }
                   />
                   {p.name}
@@ -254,7 +306,12 @@ export function TaskModal({
               ))}
             </div>
           </fieldset>
-          {task && <NotifyAssignees task={task} people={data.people.filter((p) => task.assignees.includes(p.id) && p.id !== data.userId)} />}
+          {task && (
+            <NotifyAssignees
+              task={task}
+              people={data.people.filter((p) => task.assignees.includes(p.id) && p.id !== data.userId)}
+            />
+          )}
         </fieldset>
       </form>
 
@@ -268,7 +325,17 @@ export function TaskModal({
   );
 }
 
-function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskView | null; agencyId: string; canWrite: boolean; canDeleteAll: boolean }) {
+function Attachments({
+  task,
+  agencyId,
+  canWrite,
+  canDeleteAll,
+}: {
+  task: TaskView | null;
+  agencyId: string;
+  canWrite: boolean;
+  canDeleteAll: boolean;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState("");
@@ -277,7 +344,11 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
   const [pending, start] = useTransition();
 
   if (!task) {
-    return <p className="mt-6 rounded-xl bg-surface-2 p-3 text-xs text-muted">Salve a demanda para anexar arquivos e links.</p>;
+    return (
+      <p className="mt-6 rounded-xl bg-surface-2 p-3 text-xs text-muted">
+        Salve a demanda para anexar arquivos e links.
+      </p>
+    );
   }
 
   async function upload(files: FileList | null) {
@@ -291,12 +362,20 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
       }
       setProgress(`Enviando ${i + 1} de ${files.length}: ${file.name}`);
       const path = `${agencyId}/${task.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
-      const { error: upErr } = await supabase.storage.from("demandas").upload(path, file, { contentType: file.type || undefined });
+      const { error: upErr } = await supabase.storage
+        .from("demandas")
+        .upload(path, file, { contentType: file.type || undefined });
       if (upErr) {
         setError(`Não foi possível enviar "${file.name}".`);
         continue;
       }
-      const r = await registerTaskFile({ taskId: task.id, path, name: file.name.slice(0, 255), size: file.size, mime: file.type || null });
+      const r = await registerTaskFile({
+        taskId: task.id,
+        path,
+        name: file.name.slice(0, 255),
+        size: file.size,
+        mime: file.type || null,
+      });
       if (!r.ok) setError(r.error);
     }
     setProgress("");
@@ -325,10 +404,18 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-medium">{a.name}</p>
-                <p className="text-[10px] text-muted">{a.kind === "link" ? "Link" : a.size != null ? formatBytes(a.size) : "Arquivo"}</p>
+                <p className="text-[10px] text-muted">
+                  {a.kind === "link" ? "Link" : a.size != null ? formatBytes(a.size) : "Arquivo"}
+                </p>
               </div>
               {a.url && (
-                <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex size-8 items-center justify-center rounded-full hover:bg-surface" aria-label={`Abrir ${a.name}`}>
+                <a
+                  href={a.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex size-8 items-center justify-center rounded-full hover:bg-surface"
+                  aria-label={`Abrir ${a.name}`}
+                >
                   <ExternalLink className="size-3.5" />
                 </a>
               )}
@@ -355,7 +442,14 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
       )}
       {canWrite && (
         <div className={cn("flex flex-col gap-2 sm:flex-row")}>
-          <input ref={input} type="file" multiple className="sr-only" onChange={(e) => upload(e.target.files)} aria-label="Escolher arquivos" />
+          <input
+            ref={input}
+            type="file"
+            multiple
+            className="sr-only"
+            onChange={(e) => upload(e.target.files)}
+            aria-label="Escolher arquivos"
+          />
           <Button size="sm" variant="secondary" onClick={() => input.current?.click()} loading={!!progress}>
             <Upload /> Enviar arquivo
           </Button>
@@ -371,7 +465,13 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
               });
             }}
           >
-            <Input aria-label="Link (Google Drive, Canva, Figma...)" placeholder="Cole um link (Google Drive, Canva, Figma...)" value={link} onChange={(e) => setLink(e.target.value)} className="h-8" />
+            <Input
+              aria-label="Link (Google Drive, Canva, Figma...)"
+              placeholder="Cole um link (Google Drive, Canva, Figma...)"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              className="h-8"
+            />
             <Button size="sm" type="submit" variant="secondary" loading={pending} disabled={!link.trim()}>
               <Link2 /> Adicionar
             </Button>
@@ -385,9 +485,13 @@ function Attachments({ task, agencyId, canWrite, canDeleteAll }: { task: TaskVie
 /** "Avisar": abre o e-mail ou o WhatsApp de quem clicou, com a mensagem pronta para cada responsável. */
 function NotifyAssignees({ task, people }: { task: TaskView; people: DemandasData["people"] }) {
   const [url, setUrl] = useState("");
-  useEffect(() => setUrl(`${window.location.origin}/demandas?quadro=${task.board_id}&demanda=${task.id}`), [task.board_id, task.id]);
+  useEffect(
+    () => setUrl(`${window.location.origin}/demandas?quadro=${task.board_id}&demanda=${task.id}`),
+    [task.board_id, task.id],
+  );
   if (!people.length || !url) return null;
-  const btn = "inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-[11px] font-medium hover:bg-surface-2";
+  const btn =
+    "inline-flex h-7 items-center gap-1 rounded-full bg-surface px-2.5 text-[11px] font-medium hover:bg-surface-2";
   const off = "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] text-muted-2";
   return (
     <div className="flex flex-col gap-1.5">
@@ -409,7 +513,13 @@ function NotifyAssignees({ task, people }: { task: TaskView; people: DemandasDat
               </span>
             )}
             {links.whatsapp ? (
-              <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" className={btn} aria-label={`Avisar ${p.name} no WhatsApp`}>
+              <a
+                href={links.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={btn}
+                aria-label={`Avisar ${p.name} no WhatsApp`}
+              >
                 <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
               </a>
             ) : (
