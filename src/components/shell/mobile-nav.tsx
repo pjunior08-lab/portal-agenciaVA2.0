@@ -7,17 +7,18 @@ import { Brand } from "./brand";
 import { SidebarContent, type ShellUser } from "./sidebar";
 import { NotificationBell } from "./notification-bell";
 
-/** Barra superior com botão que abre o menu em gaveta (telas menores que 1024 px). */
+/**
+ * Barra superior com botão que abre o menu em gaveta (telas menores que 1024 px).
+ * O botão fica à esquerda, do mesmo lado de onde o menu desliza.
+ */
 export function MobileNav({ user }: { user: ShellUser }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-2 backdrop-blur lg:hidden print:hidden">
-      <Brand />
-      <div className="flex items-center gap-1">
-        <NotificationBell className="size-10 bg-surface" />
+    <div className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur lg:hidden print:hidden">
+      <div className="flex min-w-0 items-center gap-2">
         <Dialog.Root open={open} onOpenChange={setOpen}>
           <Dialog.Trigger
-            className="inline-flex size-10 items-center justify-center rounded-full bg-surface"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface"
             aria-label="Abrir menu"
           >
             <Menu className="size-5" />
@@ -37,7 +38,9 @@ export function MobileNav({ user }: { user: ShellUser }) {
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+        <Brand />
       </div>
+      <NotificationBell className="size-10 bg-surface" />
     </div>
   );
 }
